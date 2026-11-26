@@ -90,6 +90,8 @@ public static class JobTypes
     public const int PrependText = 411;
     public const int DnaAeonEncode = 1;
     public const int DnaAeonDecode = 2;
+    public const int Dt4dds = 3;
+    public const int ShapleyAnalysis = 4;
 }
 
 

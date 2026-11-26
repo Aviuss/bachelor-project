@@ -50,7 +50,7 @@ public class DnaAeonJob : DockerRunner
                 bool same = File.Exists(decodedPath)
                     && File.ReadAllBytes(decodedPath).AsSpan().SequenceEqual(File.ReadAllBytes(originalPath));
 
-                File.WriteAllText(Path.Combine(OutputPath, "result"), same.ToString());
+                File.WriteAllText(Path.Combine(OutputPath, "result.txt"), same ? "1" : "0");
                 break;
         }
             

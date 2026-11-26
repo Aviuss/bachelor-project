@@ -15,6 +15,8 @@ public class RunnerFactory
         [JobTypes.PrependText] = a => new PrependTextJob(a),
         [JobTypes.DnaAeonEncode] = a => new DnaAeonJob(a, DnaAeonMode.Encode),
         [JobTypes.DnaAeonDecode] = a => new DnaAeonJob(a, DnaAeonMode.Decode),
+        [JobTypes.Dt4dds] = a => new DT4DDS(a),
+        [JobTypes.ShapleyAnalysis] = a => new ShapleyAnalysis(a),
     };
 
     private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);
