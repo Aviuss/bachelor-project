@@ -62,13 +62,19 @@ class HeartbeatClient : IDisposable
     private async Task<TimeSpan> SendHeartbeatAsync(CancellationToken cancellationToken)
     {
         HeartbeatResponse heartbeat;
+        var runsChanged = _runners.ChangeToken;
+        using var requestToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, runsChanged);
         try
         {
             var request = new HeartbeatRequest(_runners.GetReports());
-            using var response = await _client.PostAsJsonAsync("/agent/v1/heartbeat", request, cancellationToken);
+            using var response = await _client.PostAsJsonAsync("/agent/v1/heartbeat", request, requestToken.Token);
             response.EnsureSuccessStatusCode();
 
-            heartbeat = (await response.Content.ReadFromJsonAsync<HeartbeatResponse>(cancellationToken))!;
+            heartbeat = (await response.Content.ReadFromJsonAsync<HeartbeatResponse>(requestToken.Token))!;
+        }
+        catch (OperationCanceledException) when (runsChanged.IsCancellationRequested && !cancellationToken.IsCancellationRequested)
+        {
+            return TimeSpan.Zero;
         }
         catch (Exception e) when (!cancellationToken.IsCancellationRequested
                                   && e is HttpRequestException or TaskCanceledException or JsonException)

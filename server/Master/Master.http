@@ -25,19 +25,20 @@ Accept: application/json
 Content-Type: application/json
 
 {
-  "pipelineType": "text-wrap",
+  "pipelineType": "dna-aeon-and-dt4dds",
   "email": null,
   "params": {
-    "append": { "text": " <<<" },
-    "prepend": { "text": ">>> " }
+    
   }
 }
 
 ###
 
-PUT {{Public_HostAddress}}/api/requests/1383c281-bf38-45f4-a474-df7d4a131ac3/uploads/b94e6c18-3944-45cb-82c1-000a05cb0e0d?fileName=hello.txt
+PUT {{Public_HostAddress}}/api/requests/a868dffb-78b4-4c22-a17a-298e655a05c4/uploads/b2682054-f19e-4ac0-b81b-5e8b238853f5?fileName=hello.txt
 Content-Type: text/plain
 
-Hello world
+Gdy miałem sześć lat, zobaczyłem pewnego razu wspaniały obrazek w książce opisującej puszczę dziewiczą. Książka nazywała się Historie prawdziwe. Obrazek przedstawiał węża boa, połykającego drapieżne zwierzę. Oto kopia rysunku:
 
 ###
+
+

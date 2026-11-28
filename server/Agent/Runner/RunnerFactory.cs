@@ -25,6 +25,9 @@ public class RunnerFactory
     private readonly string _workDir;
     private readonly CancellationToken _stopping;
     private readonly ConcurrentDictionary<(int JobId, int AttemptId), Run> _runs = new();
+    private CancellationTokenSource _changed = new();
+
+    public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
     public RunnerFactory(S3manager s3, string workDir, CancellationToken stopping)
     {
@@ -61,7 +64,14 @@ public class RunnerFactory
         {
             var execution = runner.ExecuteAsync(_s3, _stopping);
             _runs[key] = new Run(runner, execution, null);
-            await execution;
+            try
+            {
+                await execution;
+            }
+            finally
+            {
+                Interlocked.Exchange(ref _changed, new CancellationTokenSource()).Cancel();
+            }
         }
     }
 
