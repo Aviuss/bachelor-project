@@ -41,6 +41,8 @@ dotnet run
 ### generating token for new machine:
 
 `dotnet run -- add-machine`
+or
+`docker compose run --rm master add-machine`
 
 ## Agent
 

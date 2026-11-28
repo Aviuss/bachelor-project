@@ -1,5 +1,5 @@
-@Public_HostAddress = http://localhost:5080
-@Agent_HostAddress = http://localhost:5081
+@Public_HostAddress = http://192.168.139.65:5080
+@Agent_HostAddress = http://192.168.139.65:5081
 
 GET {{Public_HostAddress}}/api/ping
 Accept: application/json
