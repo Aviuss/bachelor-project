@@ -42,3 +42,64 @@ cd ./server/Agent
 sudo bash -c 'set -a; source agent.env; set +a; exec dotnet run'
 ```
 
+# Nebula
+
+network: 192.168.139.64/26
+
+192.168.139.64–192.168.139.127, which is 64 addresses
+.65–.126, which is 62
+
+"hetzner-1"     : 192.168.139.65/26 (lighthouse)
+"tuf-gaming"    : 192.168.139.66/26
+"przezroczysty" : 192.168.139.67/26
+
+CONFIG:
+```
+nebula-cert sign -name "laptop" -ip "192.168.100.5/24" -groups "laptop,ssh"
+```
+
+```
+curl -o config.yml https://raw.githubusercontent.com/slackhq/nebula/master/examples/config.yml
+```
+
+```
+static_host_map:
+  "192.168.139.65": ["49.12.44.71:4243"]
+```
+
+```
+lighthouse:
+  [...]
+  hosts:
+    - "192.168.139.65"
+```
+
+```
+relay:
+  relays:
+    - 192.168.139.65
+  [...]
+```
+
+```
+tun:
+  [...]
+  dev: nebulabachelor
+  [...]
+```
+
+```
+services:
+  nebula:
+    container_name: bachelor_project_nebula
+    image: nebulaoss/nebula:1.11.1
+    network_mode: host
+    cap_add:
+      - NET_ADMIN
+    volumes:
+      - ./config.yml:/config/config.yml
+      - ./ca.crt:/etc/nebula/ca.crt
+      - ./host.crt:/etc/nebula/host.crt
+      - ./host.key:/etc/nebula/host.key
+    restart: unless-stopped
+```
