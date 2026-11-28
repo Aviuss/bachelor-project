@@ -1,0 +1,6 @@
+services:
+  chamaeleo:
+    build: .
+    volumes:
+      - .:/app
+    #restart: unless-stopped
