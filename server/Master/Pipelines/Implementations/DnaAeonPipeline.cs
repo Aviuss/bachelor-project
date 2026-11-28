@@ -9,12 +9,12 @@ public class DnaAeonPipeline : AbstractPipeline
     public override string Version => "2";
 
     private static readonly bool[] PerfectValues = [false, true];
-    private static readonly double[] DilutionValues = [0.1, 0.05, 0.02, 0.01, 0.005, 0.001];
+    //private static readonly double[] DilutionValues = [0.1, 0.05, 0.02, 0.01, 0.005, 0.001];
+    private static readonly double[] DilutionValues = [0.1, 0.01];
 
     private const string BaseDt4ddsConfig = """
         {
             "id": 1,
-            "used_algorithm": "NOREC",
             "primers": {},
             "output_format": "fasta",
             "output_merge": true,
