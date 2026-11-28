@@ -1,11 +1,14 @@
 {
     "id": 1,
-    "used_algorithm": "NOREC",
-    "primers": {},
+    "seed": 1,
+    "output_format": "fasta",
+    "output_merge": true,
+    "output_dereplication": false,
 
     "processes": {
+
         "synthesis": {
-            "is_perfect": true,
+            "is_perfect": false,
             "method": "Array",
             "oligo_distribution_type": "lognormal",
             "oligo_distribution_params": {"mean": 0, "sigma": 0.30},
@@ -14,31 +17,35 @@
         },
 
         "pcr": {
-
-            "is_perfect": true,
+            "is_perfect": false,
             "pcr_mode": "HiFi",
             "primers": "primers_2",
             "template_volume": 1,
-            "volume":20,
+            "volume": 20,
             "efficiency_mean": 1,
-            "n_cycles": 20,
-            "polymerase_basesubstitutionrate": 0,
-            "polymerase_fidelity": 100
+            "n_cycles": 20
         },
 
         "aging": {
-            "is_perfect": true,
+            "is_perfect": false,
             "n_halflives": 2
         },
 
         "dilution": {
-            "method": "molar_concentration", 
-            "value": 0.02, 
-            "final_volume": 20
+            "percent": 1.0
         },
 
         "sequencing": {
-            "is_perfect": true
+            "is_perfect": false,
+            "n_reads": 100000
         }
+    },
+
+    "clustering": {
+        "enabled": false,
+        "identity": 0.8,
+        "consensus": false,
+        "min_cluster_size": 1,
+        "strand": "plus"
     }
 }

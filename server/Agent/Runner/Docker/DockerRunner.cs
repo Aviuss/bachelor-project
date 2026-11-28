@@ -56,8 +56,8 @@ public abstract class DockerRunner : AbstractRunner
         var response = await _client.Containers.CreateContainerAsync(new CreateContainerParameters
         {
             Image = _imageName,
-            Entrypoint = Entrypoint ?? [],
-            Cmd = Cmd ?? [],
+            Entrypoint = Entrypoint!,
+            Cmd = Cmd!,
             HostConfig = new HostConfig
             {
                 Binds = binds

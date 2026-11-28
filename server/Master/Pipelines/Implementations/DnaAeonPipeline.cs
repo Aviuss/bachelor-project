@@ -1,22 +1,130 @@
 using System.Text.Json;
+using System.Text.Json.Nodes;
 using Shared.Contracts;
 
 namespace Master.Pipelines.Implementations;
 
 public class DnaAeonPipeline : AbstractPipeline
 {
-    public override string Version => "1";
+    public override string Version => "2";
+
+    private static readonly bool[] PerfectValues = [false, true];
+    //private static readonly double[] DilutionValues = [0.1, 0.05, 0.02, 0.01, 0.005, 0.001];
+    private static readonly double[] DilutionValues = [0.1, 0.01];
+
+    private const string BaseDt4ddsConfig = """
+        {
+            "id": 1,
+            "primers": {},
+            "output_format": "fasta",
+            "output_merge": true,
+            "output_dereplication": true,
+            "processes": {
+                "synthesis": {
+                    "is_perfect": false,
+                    "method": "Array",
+                    "oligo_distribution_type": "lognormal",
+                    "oligo_distribution_params": {"mean": 0, "sigma": 0.30},
+                    "sampling": 1000,
+                    "volume": 10
+                },
+                "pcr": {
+                    "is_perfect": false,
+                    "pcr_mode": "HiFi",
+                    "primers": "primers_2",
+                    "template_volume": 1,
+                    "volume": 20,
+                    "efficiency_mean": 1,
+                    "n_cycles": 20,
+                    "polymerase_basesubstitutionrate": 0,
+                    "polymerase_fidelity": 100
+                },
+                "aging": {
+                    "is_perfect": false,
+                    "n_halflives": 2
+                },
+                "dilution": {
+                    "method": "molar_concentration",
+                    "value": 0.02,
+                    "final_volume": 20
+                },
+                "sequencing": {
+                    "is_perfect": false
+                },
+                "clustering": {
+                    "is_perfect": false
+                }
+            }
+        }
+        """;
 
     protected override async Task BuildAsync(JsonElement parameters)
     {
         var data = await AddUploadAsync("D");
 
-        int encode = await AddJobAsync("encode", JobTypes.DnaAeonEncode, parameters);
+        int encode = await AddJobAsync("encode", JobTypes.DnaAeonEncode, JsonElement.Parse("{}"));
         await LinkInputAsync(encode, "D", data);
+        var encodedFasta = await OutputOfAsync(encode, "encoded.fasta");
+        var encodedIni = await OutputOfAsync(encode, "encoded.ini");
 
-        int decode = await AddJobAsync("decode", JobTypes.DnaAeonDecode, parameters);
-        await LinkInputAsync(decode, "originalData", data);
-        await LinkInputAsync(decode, "encoded.fasta", await OutputOfAsync(encode, "encoded.fasta"));
-        await LinkInputAsync(decode, "encoded.ini", await OutputOfAsync(encode, "encoded.ini"));
+        var runs = Dt4ddsRuns();
+        var combinations = new JsonObject();
+        var results = new List<Guid>();
+
+        for (int i = 0; i < runs.Count; i++)
+        {
+            int dt4dds = await AddJobAsync($"dt4dds-{i}", JobTypes.Dt4dds, JsonSerializer.SerializeToElement(runs[i].Config));
+            await LinkInputAsync(dt4dds, "encoded.fasta", encodedFasta);
+
+            int decode = await AddJobAsync($"decode-{i}", JobTypes.DnaAeonDecode, JsonElement.Parse("{}"));
+            await LinkInputAsync(decode, "originalData", data);
+            await LinkInputAsync(decode, "encoded.fasta", await OutputOfAsync(dt4dds, "output.fasta"));
+            await LinkInputAsync(decode, "encoded.ini", encodedIni);
+
+            var result = await OutputOfAsync(decode, "result");
+            combinations[result.ToString()] = runs[i].Combination;
+            results.Add(result);
+        }
+
+        var shapleyParams = new JsonObject { ["combinations"] = combinations };
+        int shapley = await AddJobAsync("shapley", JobTypes.ShapleyAnalysis, JsonSerializer.SerializeToElement(shapleyParams));
+        foreach (var result in results)
+            await LinkInputAsync(shapley, "results", result);
+    }
+
+    private static List<(JsonNode Config, JsonObject Combination)> Dt4ddsRuns()
+    {
+        var runs = new List<(JsonNode Config, JsonObject Combination)>();
+
+        foreach (bool synthesis in PerfectValues)
+        foreach (bool pcr in PerfectValues)
+        foreach (bool aging in PerfectValues)
+        foreach (bool sequencing in PerfectValues)
+        foreach (double dilution in DilutionValues)
+        {
+            var config = JsonNode.Parse(BaseDt4ddsConfig)!;
+            var processes = config["processes"]!;
+
+            config["id"] = runs.Count;
+            processes["synthesis"]!["is_perfect"] = synthesis;
+            processes["pcr"]!["is_perfect"] = pcr;
+            processes["aging"]!["is_perfect"] = aging;
+            processes["sequencing"]!["is_perfect"] = sequencing;
+            processes["dilution"]!["value"] = dilution;
+
+            var combination = new JsonObject
+            {
+                ["codec"] = "DNA-Aeon",
+                ["synthesis"] = synthesis ? 1 : 0,
+                ["sequencing"] = sequencing ? 1 : 0,
+                ["pcr"] = pcr ? 1 : 0,
+                ["decay"] = aging ? 1 : 0,
+                ["dilution"] = dilution,
+            };
+
+            runs.Add((config, combination));
+        }
+
+        return runs;
     }
 }

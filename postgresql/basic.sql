@@ -9,7 +9,7 @@ INSERT INTO resource_formats (name) VALUES ('FASTA');
 INSERT INTO resource_formats (name) VALUES ('NONE');
 
 -- test pipeline
-INSERT INTO pipeline_types (name) VALUES ('dna-aeon');
+INSERT INTO pipeline_types (name) VALUES ('dna-aeon-and-dt4dds');
 
 INSERT INTO job_types (name) VALUES ('encode DNA-Aeon');
 INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
@@ -60,6 +60,32 @@ INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) V
     (SELECT id FROM job_types WHERE name = 'decode DNA-Aeon'),
     'out',
     'result',
+    (SELECT id FROM resource_formats WHERE name = 'FLOAT'),
+    'db'
+);
+
+INSERT INTO job_types (name) VALUES ('dt4dds');
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'dt4dds'),
+    'in',
+    'encoded.fasta',
     (SELECT id FROM resource_formats WHERE name = 'NONE'),
     's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'dt4dds'),
+    'out',
+    'output.fasta',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+
+INSERT INTO job_types (name) VALUES ('shapley analysis');
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id, is_list) VALUES (
+    (SELECT id FROM job_types WHERE name = 'shapley analysis'),
+    'in',
+    'results',
+    (SELECT id FROM resource_formats WHERE name = 'FLOAT'),
+    'db',
+    true
 );
