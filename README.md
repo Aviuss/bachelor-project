@@ -1,5 +1,12 @@
 # bachelor-project
 
+## cloning
+
+```
+git clone https://github.com/Aviuss/bachelor-project.git
+git submodule update --init --recursive
+```
+
 ## setting up postgres and s3
 
 ```
