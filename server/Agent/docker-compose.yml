@@ -1,0 +1,16 @@
+services:
+  agent:
+    container_name: agent
+    image: bachelor-agent
+    build:
+      context: ..
+      dockerfile: Agent/Dockerfile
+    restart: unless-stopped
+    env_file: agent.env
+    environment:
+      AGENT_WORK_DIR: ${AGENT_WORK_DIR:?AGENT_WORK_DIR is not set}
+    security_opt:
+      - label=disable
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+      - ${AGENT_WORK_DIR:?AGENT_WORK_DIR is not set}:${AGENT_WORK_DIR:?AGENT_WORK_DIR is not set}

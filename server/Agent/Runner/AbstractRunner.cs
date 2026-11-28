@@ -42,7 +42,9 @@ public abstract class AbstractRunner : IDisposable
         _outputResources = byDir[ResourceDirection.Output].ToList();
     }
 
-    private string JobFolder => Path.Combine(AppDomain.CurrentDomain.BaseDirectory, "..", "..", "..", JobId.ToString());
+    internal string WorkDir { get; set; } = null!;
+
+    private string JobFolder => Path.Combine(WorkDir, JobId.ToString());
     private string AttemptFolder => Path.Combine(JobFolder, AttemptId.ToString());
 
     private void PrepareFolders()

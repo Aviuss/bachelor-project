@@ -22,12 +22,14 @@ public class RunnerFactory
     private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);
 
     private readonly S3manager _s3;
+    private readonly string _workDir;
     private readonly CancellationToken _stopping;
     private readonly ConcurrentDictionary<(int JobId, int AttemptId), Run> _runs = new();
 
-    public RunnerFactory(S3manager s3, CancellationToken stopping)
+    public RunnerFactory(S3manager s3, string workDir, CancellationToken stopping)
     {
         _s3 = s3;
+        _workDir = workDir;
         _stopping = stopping;
     }
 
@@ -47,6 +49,7 @@ public class RunnerFactory
         try
         {
             runner = create(assignment);
+            runner.WorkDir = _workDir;
         }
         catch (Exception ex)
         {
