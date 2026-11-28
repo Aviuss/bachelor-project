@@ -9,17 +9,18 @@ public class DnaAeonPipeline : AbstractPipeline
     public override string Version => "2";
 
     private static readonly bool[] PerfectValues = [false, true];
-    //private static readonly double[] DilutionValues = [0.1, 0.05, 0.02, 0.01, 0.005, 0.001];
-    private static readonly double[] DilutionValues = [0.1, 0.01];
+    private static readonly double[] DilutionValues = [0.2, 0.4, 0.6, 0.8, 1.0];
 
     private const string BaseDt4ddsConfig = """
         {
             "id": 1,
-            "primers": {},
+            "seed": 1,
             "output_format": "fasta",
             "output_merge": true,
-            "output_dereplication": true,
+            "output_dereplication": false,
+
             "processes": {
+
                 "synthesis": {
                     "is_perfect": false,
                     "method": "Array",
@@ -28,6 +29,7 @@ public class DnaAeonPipeline : AbstractPipeline
                     "sampling": 1000,
                     "volume": 10
                 },
+
                 "pcr": {
                     "is_perfect": false,
                     "pcr_mode": "HiFi",
@@ -35,25 +37,30 @@ public class DnaAeonPipeline : AbstractPipeline
                     "template_volume": 1,
                     "volume": 20,
                     "efficiency_mean": 1,
-                    "n_cycles": 20,
-                    "polymerase_basesubstitutionrate": 0,
-                    "polymerase_fidelity": 100
+                    "n_cycles": 20
                 },
+
                 "aging": {
                     "is_perfect": false,
                     "n_halflives": 2
                 },
+
                 "dilution": {
-                    "method": "molar_concentration",
-                    "value": 0.02,
-                    "final_volume": 20
+                    "percent": 1.0
                 },
+
                 "sequencing": {
-                    "is_perfect": false
-                },
-                "clustering": {
-                    "is_perfect": false
+                    "is_perfect": false,
+                    "n_reads": 100000
                 }
+            },
+
+            "clustering": {
+                "enabled": false,
+                "identity": 0.8,
+                "consensus": false,
+                "min_cluster_size": 1,
+                "strand": "plus"
             }
         }
         """;
@@ -76,7 +83,8 @@ public class DnaAeonPipeline : AbstractPipeline
             int dt4dds = await AddJobAsync($"dt4dds-{i}", JobTypes.Dt4dds, JsonSerializer.SerializeToElement(runs[i].Config));
             await LinkInputAsync(dt4dds, "encoded.fasta", encodedFasta);
 
-            int decode = await AddJobAsync($"decode-{i}", JobTypes.DnaAeonDecode, JsonElement.Parse("{}"));
+            int decode = await AddJobAsync($"decode-{i}", JobTypes.DnaAeonDecode, JsonSerializer.SerializeToElement(runs[i].Combination));
+            // we pass combination to decode. needlessly, just to easly fetch it later. tofix :)
             await LinkInputAsync(decode, "originalData", data);
             await LinkInputAsync(decode, "encoded.fasta", await OutputOfAsync(dt4dds, "output.fasta"));
             await LinkInputAsync(decode, "encoded.ini", encodedIni);
@@ -86,10 +94,10 @@ public class DnaAeonPipeline : AbstractPipeline
             results.Add(result);
         }
 
-        var shapleyParams = new JsonObject { ["combinations"] = combinations };
-        int shapley = await AddJobAsync("shapley", JobTypes.ShapleyAnalysis, JsonSerializer.SerializeToElement(shapleyParams));
-        foreach (var result in results)
-            await LinkInputAsync(shapley, "results", result);
+        //var shapleyParams = new JsonObject { ["combinations"] = combinations };
+        //int shapley = await AddJobAsync("shapley", JobTypes.ShapleyAnalysis, JsonSerializer.SerializeToElement(shapleyParams));
+        //foreach (var result in results)
+        //    await LinkInputAsync(shapley, "results", result);
     }
 
     private static List<(JsonNode Config, JsonObject Combination)> Dt4ddsRuns()
@@ -110,7 +118,7 @@ public class DnaAeonPipeline : AbstractPipeline
             processes["pcr"]!["is_perfect"] = pcr;
             processes["aging"]!["is_perfect"] = aging;
             processes["sequencing"]!["is_perfect"] = sequencing;
-            processes["dilution"]!["value"] = dilution;
+            processes["dilution"]!["percent"] = dilution;
 
             var combination = new JsonObject
             {

@@ -79,6 +79,13 @@ INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) V
     (SELECT id FROM resource_formats WHERE name = 'NONE'),
     's3'
 );
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'dt4dds'),
+    'out',
+    'stats.json',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
 
 INSERT INTO job_types (name) VALUES ('shapley analysis');
 INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id, is_list) VALUES (

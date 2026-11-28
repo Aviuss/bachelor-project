@@ -51,6 +51,10 @@ cd ./server/Agent
 sudo bash -c 'set -a; source agent.env; set +a; exec dotnet run'
 ```
 
+```
+docker compose --env-file agent.env up -d
+```
+
 # Nebula
 
 network: 192.168.139.64/26
