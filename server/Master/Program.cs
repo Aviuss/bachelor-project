@@ -72,6 +72,7 @@ public class Program
             Username = Required(config, "POSTGRES_USER"),
             Password = Required(config, "POSTGRES_PASSWORD"),
             MaxPoolSize = 40,
+            GssEncryptionMode = GssEncryptionMode.Disable,
         }.ConnectionString;
 
     private static string Required(IConfiguration config, string key) =>
