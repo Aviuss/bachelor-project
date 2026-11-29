@@ -62,13 +62,14 @@ network: 192.168.139.64/26
 192.168.139.64–192.168.139.127, which is 64 addresses
 .65–.126, which is 62
 
-"hetzner-1"     : 192.168.139.65/26 (lighthouse)
-"tuf-gaming"    : 192.168.139.66/26
-"przezroczysty" : 192.168.139.67/26
+"hetzner-1"        : 192.168.139.65/26 (lighthouse)
+"tuf-gaming"       : 192.168.139.66/26
+"przezroczysty"    : 192.168.139.67/26
+"harrypotter-vm-1" : 192.168.139.68/26
 
 CONFIG:
 ```
-nebula-cert sign -name "laptop" -ip "192.168.100.5/24" -groups "laptop,ssh"
+nebula-cert sign -name "harrypotter-vm-1" -ip "192.168.139.68/26"
 ```
 
 ```
