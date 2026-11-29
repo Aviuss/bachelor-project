@@ -63,6 +63,7 @@ public abstract class AbstractRunner : IDisposable
 
 
     protected virtual bool UseFilesForDbResources => true;
+    protected virtual TimeSpan Timeout => TimeSpan.FromMinutes(10);
 
     protected virtual Task PreRun(CancellationToken cancellationToken) => Task.CompletedTask;
     protected abstract Task Run(CancellationToken cancellationToken);
@@ -226,7 +227,8 @@ public abstract class AbstractRunner : IDisposable
         StartedAt = DateTimeOffset.UtcNow;
         await Task.Yield();
 
-        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation.Token, stoppingToken);
+        using var timeout = new CancellationTokenSource(Timeout);
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(_cancellation.Token, stoppingToken, timeout.Token);
         var cancellationToken = linked.Token;
         Exception? error = null;
         bool cancelled = false;
@@ -247,6 +249,11 @@ public abstract class AbstractRunner : IDisposable
         {
             error = new OperationCanceledException("Agent shut down.");
             Console.WriteLine($"[Runner] Próba {AttemptId} przerwana przez wyłączenie agenta.");
+        }
+        catch (OperationCanceledException) when (timeout.IsCancellationRequested)
+        {
+            error = new TimeoutException($"Attempt exceeded the time limit of {Timeout.TotalMinutes} minutes.");
+            Console.WriteLine($"[Runner] Próba {AttemptId} przekroczyła limit czasu ({Timeout.TotalMinutes} min).");
         }
         catch (Exception ex)
         {
