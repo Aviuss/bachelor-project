@@ -11,5 +11,5 @@
     "params": {}
   },
   "segment_length": 120,
-  "index": true
+  "index_length": 16
 }

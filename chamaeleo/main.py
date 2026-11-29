@@ -1,4 +1,5 @@
 import json
+import math
 import os
 import pickle
 
@@ -27,9 +28,14 @@ def encode(config, input_dir, output_dir):
     if config["error_correction"] is not None:
         ec_config = config["error_correction"]
         error_correction = ERROR_CORRECTIONS[ec_config["name"]](**ec_config["params"])
+    input_path = os.path.join(input_dir, config["input_file"])
+    segments = math.ceil(os.path.getsize(input_path) * 8 / config["segment_length"])
+    if segments > 2 ** config["index_length"]:
+        raise ValueError("index_length {} is too small for {} segments".format(config["index_length"], segments))
+
     pipeline = TranscodePipeline(coding_scheme=coding_scheme, error_correction=error_correction, need_logs=True)
-    result = pipeline.transcode(direction="t_c", input_path=os.path.join(input_dir, config["input_file"]),
-                                segment_length=config["segment_length"], index=config["index"])
+    result = pipeline.transcode(direction="t_c", input_path=input_path, segment_length=config["segment_length"],
+                                index=True, index_length=config["index_length"])
 
     with open(os.path.join(output_dir, name + ".fasta"), "w") as f:
         for i, sequence in enumerate(result["dna"]):
@@ -37,7 +43,7 @@ def encode(config, input_dir, output_dir):
 
     with open(os.path.join(output_dir, name + ".pkl"), "wb") as f:
         pickle.dump({"coding_scheme": coding_scheme, "error_correction": error_correction,
-                     "index": config["index"]}, f)
+                     "index_length": config["index_length"]}, f)
 
     return pipeline
 
@@ -58,7 +64,8 @@ def decode(config, input_dir, output_dir):
     pipeline = TranscodePipeline(coding_scheme=model["coding_scheme"], error_correction=model["error_correction"],
                                  need_logs=True)
     pipeline.transcode(direction="t_s", input_string=[list(s) for s in sequences],
-                       output_path=os.path.join(output_dir, config["output_file"]), index=model["index"])
+                       output_path=os.path.join(output_dir, config["output_file"]), index=True,
+                       index_length=model["index_length"])
 
     return pipeline
 
