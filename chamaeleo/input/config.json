@@ -1,0 +1,15 @@
+{
+  "mode": "encode",
+  "input_file": "input.jpg",
+  "scheme": "YinYangCode",
+  "params": {
+    "max_homopolymer": 4,
+    "max_content": 0.6
+  },
+  "error_correction": {
+    "name": "Hamming",
+    "params": {}
+  },
+  "segment_length": 120,
+  "index": true
+}

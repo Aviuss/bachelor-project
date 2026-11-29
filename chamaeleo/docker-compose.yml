@@ -1,0 +1,7 @@
+services:
+  chamaeleo:
+    build: .
+    image: chamaeleo:v1
+    volumes:
+      - ./input:/data/input:ro
+      - ./output:/data/output

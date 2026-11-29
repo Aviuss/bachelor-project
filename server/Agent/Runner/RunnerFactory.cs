@@ -17,6 +17,8 @@ public class RunnerFactory
         [JobTypes.DnaAeonDecode] = a => new DnaAeonJob(a, DnaAeonMode.Decode),
         [JobTypes.Dt4dds] = a => new DT4DDS(a),
         [JobTypes.ShapleyAnalysis] = a => new ShapleyAnalysis(a),
+        [JobTypes.ChamaeleoEncode] = a => new ChamaeleoJob(a, ChamaeleoMode.Encode),
+        [JobTypes.ChamaeleoDecode] = a => new ChamaeleoJob(a, ChamaeleoMode.Decode),
     };
 
     private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);

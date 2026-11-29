@@ -10,6 +10,7 @@ public static class PipelineFactory
     { // pipeline_types.name : creates AbstractPipeline
         ["text-wrap"] = () => new TextWrapPipeline(),
         ["dna-aeon-and-dt4dds"] = () => new DnaAeonPipeline(),
+        ["chamaeleo-and-dt4dds"] = () => new ChamaeleoPipeline(),
     };
 
     public static async Task<PipelineCreated> CreateAsync(NpgsqlDataSource db, PipelineRequest request)
