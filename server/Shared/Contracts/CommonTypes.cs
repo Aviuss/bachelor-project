@@ -92,6 +92,8 @@ public static class JobTypes
     public const int DnaAeonDecode = 2;
     public const int Dt4dds = 3;
     public const int ShapleyAnalysis = 4;
+    public const int ChamaeleoEncode = 5;
+    public const int ChamaeleoDecode = 6;
 }
 
 
