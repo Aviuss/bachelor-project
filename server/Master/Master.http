@@ -28,7 +28,28 @@ Content-Type: application/json
   "pipelineType": "dna-aeon-and-dt4dds",
   "email": null,
   "params": {
-    
+    "dilution_values": [0.2, 0.4, 0.6, 0.8, 1.0]
+  }
+}
+
+###
+
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "YinYangCode",
+      "params": {},
+      "error_correction": { "name": "Hamming", "params": {} },
+      "segment_length": 120,
+      "index": true
+    },
+    "dilution_values": [0.2, 0.4, 0.6, 0.8, 1.0]
   }
 }
 
