@@ -28,12 +28,11 @@ Content-Type: application/json
   "pipelineType": "dna-aeon-and-dt4dds",
   "email": null,
   "params": {
-    "dilution_values": [0.2, 0.4, 0.6, 0.8, 1.0]
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
   }
 }
 
-###
-
+### Chamaeleo YinYangCode + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
 Content-Type: application/json
@@ -45,17 +44,411 @@ Content-Type: application/json
     "encode": {
       "scheme": "YinYangCode",
       "params": {},
-      "error_correction": { "name": "Hamming", "params": {} },
+      "error_correction": null,
       "segment_length": 120,
-      "index": true
+      "index_length": 16
     },
-    "dilution_values": [0.2, 0.4, 0.6, 0.8, 1.0]
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo YinYangCode + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "YinYangCode",
+      "params": {},
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo YinYangCode + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "YinYangCode",
+      "params": {},
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo DNAFountain + no error correction
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "DNAFountain",
+      "params": {
+        "redundancy": 2.0
+      },
+      "error_correction": null,
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo DNAFountain + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "DNAFountain",
+      "params": {
+        "redundancy": 2.0
+      },
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo DNAFountain + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "DNAFountain",
+      "params": {
+        "redundancy": 2.0
+      },
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Goldman + no error correction
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Goldman",
+      "params": {},
+      "error_correction": null,
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Goldman + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Goldman",
+      "params": {},
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Goldman + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Goldman",
+      "params": {},
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Church + no error correction
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Church",
+      "params": {},
+      "error_correction": null,
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Church + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Church",
+      "params": {},
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Church + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Church",
+      "params": {},
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Grass + no error correction
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Grass",
+      "params": {},
+      "error_correction": null,
+      "segment_length": 128,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Grass + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Grass",
+      "params": {},
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Grass + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Grass",
+      "params": {},
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Blawat + no error correction
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Blawat",
+      "params": {},
+      "error_correction": null,
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Blawat + Hamming
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Blawat",
+      "params": {},
+      "error_correction": {
+        "name": "Hamming",
+        "params": {}
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
+  }
+}
+
+### Chamaeleo Blawat + ReedSolomon
+POST {{Public_HostAddress}}/api/requests
+Accept: application/json
+Content-Type: application/json
+
+{
+  "pipelineType": "chamaeleo-and-dt4dds",
+  "email": null,
+  "params": {
+    "encode": {
+      "scheme": "Blawat",
+      "params": {},
+      "error_correction": {
+        "name": "ReedSolomon",
+        "params": {
+          "check_size": 3
+        }
+      },
+      "segment_length": 120,
+      "index_length": 16
+    },
+    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
   }
 }
 
 ###
 
-PUT {{Public_HostAddress}}/api/requests/a868dffb-78b4-4c22-a17a-298e655a05c4/uploads/b2682054-f19e-4ac0-b81b-5e8b238853f5?fileName=hello.txt
+PUT {{Public_HostAddress}}/api/requests/23c41b1b-6b01-4380-9030-630435992168/uploads/fb0f34f6-4bbb-4e3b-b1c7-458a58a74faa?fileName=hello.txt
 Content-Type: text/plain
 
 Gdy miałem sześć lat, zobaczyłem pewnego razu wspaniały obrazek w książce opisującej puszczę dziewiczą. Książka nazywała się Historie prawdziwe. Obrazek przedstawiał węża boa, połykającego drapieżne zwierzę. Oto kopia rysunku:
