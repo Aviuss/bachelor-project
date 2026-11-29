@@ -19,7 +19,7 @@ public class ChamaeleoPipeline : AbstractPipeline
         var encodedFasta = await OutputOfAsync(encode, "encoded.fasta");
         var model = await OutputOfAsync(encode, "model.pkl");
 
-        var runs = Dt4ddsRuns.Create(codec, parameters.GetProperty("dilution_values").Deserialize<double[]>()!);
+        var runs = Dt4ddsRuns.Create(codec, parameters.GetProperty("dilution_values").Deserialize<double[]>()!, parameters.GetProperty("seed_dt4dds").GetInt32());
 
         for (int i = 0; i < runs.Count; i++)
         {

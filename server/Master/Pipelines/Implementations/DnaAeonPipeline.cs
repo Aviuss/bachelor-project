@@ -17,7 +17,7 @@ public class DnaAeonPipeline : AbstractPipeline
         var encodedFasta = await OutputOfAsync(encode, "encoded.fasta");
         var encodedIni = await OutputOfAsync(encode, "encoded.ini");
 
-        var runs = Dt4ddsRuns.Create("DNA-Aeon", parameters.GetProperty("dilution_values").Deserialize<double[]>()!);
+        var runs = Dt4ddsRuns.Create("DNA-Aeon", parameters.GetProperty("dilution_values").Deserialize<double[]>()!, parameters.GetProperty("seed_dt4dds").GetInt32());
         var combinations = new JsonObject();
         var results = new List<Guid>();
 

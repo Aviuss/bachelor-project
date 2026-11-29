@@ -9,7 +9,6 @@ public static class Dt4ddsRuns
     private const string BaseDt4ddsConfig = """
         {
             "id": 1,
-            "seed": 1,
             "output_format": "fasta",
             "output_merge": true,
             "output_dereplication": false,
@@ -60,7 +59,7 @@ public static class Dt4ddsRuns
         }
         """;
 
-    public static List<(JsonNode Config, JsonObject Combination)> Create(string codec, double[] dilutionValues)
+    public static List<(JsonNode Config, JsonObject Combination)> Create(string codec, double[] dilutionValues, int seed)
     {
         var runs = new List<(JsonNode Config, JsonObject Combination)>();
 
@@ -74,6 +73,7 @@ public static class Dt4ddsRuns
             var processes = config["processes"]!;
 
             config["id"] = runs.Count;
+            config["seed"] = seed;
             processes["synthesis"]!["is_perfect"] = synthesis;
             processes["pcr"]!["is_perfect"] = pcr;
             processes["aging"]!["is_perfect"] = aging;
@@ -88,6 +88,7 @@ public static class Dt4ddsRuns
                 ["pcr"] = pcr ? 1 : 0,
                 ["decay"] = aging ? 1 : 0,
                 ["dilution"] = dilution,
+                ["dt4dds_seed"] = seed,
             };
 
             runs.Add((config, combination));
