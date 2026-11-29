@@ -96,3 +96,58 @@ INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id, i
     'db',
     true
 );
+
+INSERT INTO pipeline_types (name) VALUES ('chamaeleo-and-dt4dds');
+
+INSERT INTO job_types (name) VALUES ('encode Chamaeleo');
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'encode Chamaeleo'),
+    'in',
+    'originalData',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'encode Chamaeleo'),
+    'out',
+    'encoded.fasta',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'encode Chamaeleo'),
+    'out',
+    'model.pkl',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+
+INSERT INTO job_types (name) VALUES ('decode Chamaeleo');
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'decode Chamaeleo'),
+    'in',
+    'originalData',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'decode Chamaeleo'),
+    'in',
+    'encoded.fasta',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'decode Chamaeleo'),
+    'in',
+    'model.pkl',
+    (SELECT id FROM resource_formats WHERE name = 'NONE'),
+    's3'
+);
+INSERT INTO job_type_io (job_type_id, direction, name, format_id, location_id) VALUES (
+    (SELECT id FROM job_types WHERE name = 'decode Chamaeleo'),
+    'out',
+    'result',
+    (SELECT id FROM resource_formats WHERE name = 'FLOAT'),
+    'db'
+);
