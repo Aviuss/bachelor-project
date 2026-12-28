@@ -13,7 +13,7 @@ public static class JobToSQL
 
         await connection.ExecuteAsync(
             "INSERT INTO pipeline_types (name) VALUES (@name) ON CONFLICT (name) DO NOTHING",
-            PipelineFactory.Names.Select(name => new { name }), transaction);
+            PipelineFactory.PipelineDefinitions.Keys.Select(name => new { name }), transaction);
 
         await connection.ExecuteAsync(
             "INSERT INTO job_types (id, name) VALUES (@TypeId, @TypeName) ON CONFLICT (id) DO UPDATE SET name = EXCLUDED.name",

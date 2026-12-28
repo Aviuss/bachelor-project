@@ -2,100 +2,90 @@ using Master.Agent;
 using System.Text.Json;
 using Dapper;
 using Npgsql;
+using Shared.Contracts;
 
 namespace Master.Pipelines;
 
 public abstract class AbstractPipeline
 {
-    private NpgsqlConnection _connection = null!;
-    private NpgsqlTransaction _transaction = null!;
-    private Guid _requestId;
     private readonly List<UploadSlot> _uploads = [];
-    private readonly List<int> _jobIds = [];
+    private readonly List<(string Name, Job Job)> _jobs = [];
 
     public abstract string Version { get; }
 
-    protected abstract Task BuildAsync(JsonElement parameters);
+    protected abstract void Build(JsonElement parameters);
 
     public async Task<PipelineCreated> InstantiateAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, int pipelineTypeId, string? email, JsonElement parameters)
     {
-        _connection = connection;
-        _transaction = transaction;
+        Build(parameters);
 
-        _requestId = await connection.QuerySingleAsync<Guid>(
+        var requestId = await connection.QuerySingleAsync<Guid>(
             "INSERT INTO requests (pipeline_type_id, version, email) VALUES (@pipelineTypeId, @Version, @email) RETURNING id",
             new { pipelineTypeId, Version, email }, transaction);
 
-        await BuildAsync(parameters);
-        await JobReadiness.UpdateAsync(connection, transaction, _jobIds);
+        await connection.ExecuteAsync(
+            "INSERT INTO resources (id) VALUES (@ResourceId)",
+            _uploads.Select(upload => new { upload.ResourceId }), transaction);
 
-        return new PipelineCreated(_requestId, _uploads);
+        var jobIds = new List<int>();
+        foreach (var (name, job) in _jobs)
+            jobIds.Add(await InsertJobAsync(connection, transaction, requestId, name, job));
+
+        await JobReadiness.UpdateAsync(connection, transaction, jobIds);
+
+        return new PipelineCreated(requestId, _uploads);
     }
 
-    protected async Task<int> AddJobAsync(string name, int jobTypeId, JsonElement parameters)
+    protected S3Output Upload(string name)
     {
-        int jobId = await _connection.QuerySingleAsync<int>(
+        var upload = new S3Output(name);
+        _uploads.Add(new UploadSlot(name, upload.ResourceId));
+        return upload;
+    }
+
+    protected T Add<T>(string name, T job) where T : Job
+    {
+        _jobs.Add((name, job));
+        return job;
+    }
+
+    private static async Task<int> InsertJobAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, Guid requestId, string name, Job job)
+    {
+        var inputs = job.Ports.OfType<InputPort>().ToList();
+        foreach (var input in inputs)
+        {
+            if (input.Sources.Count == 0)
+                throw new InvalidOperationException($"Input '{input.Name}' of job '{name}' is not linked.");
+        }
+
+        int jobId = await connection.QuerySingleAsync<int>(
             """
             INSERT INTO jobs (request_id, name, job_type_id, params)
-            VALUES (@RequestId, @name, @jobTypeId, @Params::jsonb)
+            VALUES (@requestId, @name, @TypeId, @Params::jsonb)
             RETURNING id
             """,
-            new { RequestId = _requestId, name, jobTypeId, Params = parameters.GetRawText() }, _transaction);
+            new { requestId, name, job.TypeId, Params = job.Params.GetRawText() }, transaction);
 
-        await _connection.ExecuteAsync(
+        await connection.ExecuteAsync(
             """
-            INSERT INTO resources (producer_job_id, producer_io_id)
-            SELECT @jobId, id FROM job_type_io
-            WHERE job_type_id = @jobTypeId AND direction = 'out'
+            INSERT INTO resources (id, producer_job_id, producer_io_id)
+            SELECT @ResourceId, @jobId, id FROM job_type_io
+            WHERE job_type_id = @TypeId AND direction = 'out' AND name = @Name
             """,
-            new { jobId, jobTypeId }, _transaction);
+            job.Ports.OfType<OutputPort>().Select(output => new { output.ResourceId, jobId, job.TypeId, output.Name }),
+            transaction);
 
-        _jobIds.Add(jobId);
-        return jobId;
-    }
-
-    protected async Task<Guid> AddUploadAsync(string name)
-    {
-        var resourceId = await _connection.QuerySingleAsync<Guid>(
-            "INSERT INTO resources DEFAULT VALUES RETURNING id", transaction: _transaction);
-
-        _uploads.Add(new UploadSlot(name, resourceId));
-        return resourceId;
-    }
-
-    protected async Task<Guid> OutputOfAsync(int jobId, string outputName) =>
-        await _connection.QuerySingleOrDefaultAsync<Guid?>(
-            """
-            SELECT r.id FROM resources r
-            JOIN job_type_io io ON io.id = r.producer_io_id
-            WHERE r.producer_job_id = @jobId AND io.name = @outputName
-            """,
-            new { jobId, outputName }, _transaction)
-        ?? throw new InvalidOperationException($"Job {jobId} has no output named '{outputName}'.");
-
-    protected async Task LinkInputAsync(int jobId, string inputName, Guid resourceId)
-    {
-        int? producerJobId = await _connection.QuerySingleOrDefaultAsync<int?>(
-            "SELECT producer_job_id FROM resources WHERE id = @resourceId",
-            new { resourceId }, _transaction);
-
-        if (producerJobId >= jobId)
-            throw new InvalidOperationException($"Job {jobId} must be added after its producer job {producerJobId}.");
-
-        int linked = await _connection.ExecuteAsync(
+        await connection.ExecuteAsync(
             """
             INSERT INTO job_inputs (job_id, job_type_io_id, resource_id)
-            SELECT job.id, io.id, @resourceId
-            FROM jobs AS job
-            JOIN job_type_io AS io ON io.job_type_id = job.job_type_id
-            WHERE job.id = @jobId
-              AND io.direction = 'in'
-              AND io.name = @inputName
+            SELECT @jobId, id, @ResourceId FROM job_type_io
+            WHERE job_type_id = @TypeId AND direction = 'in' AND name = @Name
             """,
-            new { jobId, inputName, resourceId }, _transaction);
+            inputs.SelectMany(input => input.Sources.Select(source => new { jobId, source.ResourceId, job.TypeId, input.Name })),
+            transaction);
 
-        if (linked != 1)
-            throw new InvalidOperationException($"Job {jobId} has no input named '{inputName}'.");
+        return jobId;
     }
 }

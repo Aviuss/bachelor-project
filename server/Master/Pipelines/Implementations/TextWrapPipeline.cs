@@ -7,14 +7,12 @@ public class TextWrapPipeline : AbstractPipeline
 {
     public override string Version => "1";
 
-    protected override async Task BuildAsync(JsonElement parameters)
+    protected override void Build(JsonElement parameters)
     {
-        var text = await AddUploadAsync("text");
+        var text = Upload("text");
 
-        int append = await AddJobAsync("append", JobTypes.AppendText, parameters.GetProperty("append"));
-        await LinkInputAsync(append, "text", text);
+        var append = Add("append", new AppendText { Params = parameters.GetProperty("append"), Text = { From = text } });
 
-        int prepend = await AddJobAsync("prepend", JobTypes.PrependText, parameters.GetProperty("prepend"));
-        await LinkInputAsync(prepend, "text", await OutputOfAsync(append, "text"));
+        Add("prepend", new PrependText { Params = parameters.GetProperty("prepend"), Text = { From = append.Result } });
     }
 }

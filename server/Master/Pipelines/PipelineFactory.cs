@@ -6,7 +6,7 @@ namespace Master.Pipelines;
 
 public static class PipelineFactory
 {
-    private static readonly Dictionary<string, Func<AbstractPipeline>> PipelineDefinitions = new()
+    public static readonly Dictionary<string, Func<AbstractPipeline>> PipelineDefinitions = new()
     { // pipeline_types.name : creates AbstractPipeline
         ["text-wrap"] = () => new TextWrapPipeline(),
         ["dna-aeon-and-dt4dds"] = () => new DnaAeonPipeline(),
