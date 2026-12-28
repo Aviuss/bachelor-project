@@ -120,3 +120,10 @@ LEFT JOIN (SELECT machine_id, SUM(mem_mb) AS mem, SUM(cpu) AS cpu
 		FROM job_attempts
 		WHERE status IN ('assigned','running')
 		GROUP BY machine_id) r ON r.machine_id = m.id;
+
+
+-- indexes
+
+CREATE INDEX CONCURRENTLY job_attempts_job_id ON job_attempts (job_id, status);
+CREATE INDEX CONCURRENTLY job_attempts_ready ON job_attempts (id) WHERE status = 'ready';
+CREATE INDEX CONCURRENTLY job_attempts_machine_active ON job_attempts (machine_id) WHERE status IN ('assigned', 'running');
