@@ -1,5 +1,4 @@
 using System;
-using System.Globalization;
 using System.Text.Json;
 using Shared;
 using Shared.Contracts;
@@ -36,6 +35,7 @@ public abstract class AbstractRunner : IDisposable
         AttemptId = assignment.AttemptId;
         JobTypeId = assignment.JobTypeId;
         ParamsJson = assignment.ParamsJson;
+        Timeout = TimeSpan.FromSeconds(assignment.TimeoutS);
 
         var byDir = assignment.Resources.ToLookup(r => r.Direction);
         InputResources = byDir[ResourceDirection.Input].ToList();
@@ -63,22 +63,14 @@ public abstract class AbstractRunner : IDisposable
 
 
     protected virtual bool UseFilesForDbResources => true;
-    protected virtual TimeSpan Timeout => TimeSpan.FromMinutes(10);
+    private TimeSpan Timeout { get; }
 
     protected virtual Task PreRun(CancellationToken cancellationToken) => Task.CompletedTask;
     protected abstract Task Run(CancellationToken cancellationToken);
     protected virtual Task PostRun(CancellationToken cancellationToken) => Task.CompletedTask;
 
     protected static string FileName(Resource resource) {
-        string format = resource.Format switch
-        {
-            ResourceFormat.JSON => ".json",
-            ResourceFormat.TXT or ResourceFormat.INT or ResourceFormat.FLOAT or ResourceFormat.DOUBLE or ResourceFormat.BOOL => ".txt",
-            ResourceFormat.BINARY => ".bin",
-            ResourceFormat.FASTA => ".fasta",
-            ResourceFormat.NONE => "",
-            _ => throw new NotSupportedException($"Resource format {resource.Format} is not supported."),
-        };
+        string format = resource is DbResource ? ".txt" : "";
 
         string name = resource.IsList
             ? Path.Combine(resource.Name, resource.ResourceId.ToString())
@@ -87,15 +79,7 @@ public abstract class AbstractRunner : IDisposable
         return name + format;
     }
 
-    private static string ToFileContent(DbResource resource) => resource.Format switch
-    {
-        ResourceFormat.JSON => resource.GetJson().GetRawText(),
-        ResourceFormat.INT => resource.GetInt().ToString(CultureInfo.InvariantCulture),
-        ResourceFormat.FLOAT => resource.GetFloat().ToString(CultureInfo.InvariantCulture),
-        ResourceFormat.DOUBLE => resource.GetDouble().ToString(CultureInfo.InvariantCulture),
-        ResourceFormat.BOOL => resource.GetBool() ? "true" : "false",
-        _ => throw new NotSupportedException($"DB resource format {resource.Format} is not supported."),
-    };
+    private static string ToFileContent(DbResource resource) => resource.GetJson().GetRawText();
 
     private async Task DownloadResource(Resource resource, S3manager s3, string inputPath, CancellationToken cancellationToken)
     {
@@ -121,22 +105,13 @@ public abstract class AbstractRunner : IDisposable
         await Task.WhenAll(InputResources.Select(r => DownloadResource(r, s3, InputPath!, cancellationToken)));
     }
 
-    protected void SetOutputValue(string name, JsonElement value) => SetOutput(name, ResourceFormat.JSON, value);
-    protected void SetOutputValue(string name, int value) => SetOutput(name, ResourceFormat.INT, value);
-    protected void SetOutputValue(string name, float value) => SetOutput(name, ResourceFormat.FLOAT, value);
-    protected void SetOutputValue(string name, double value) => SetOutput(name, ResourceFormat.DOUBLE, value);
-    protected void SetOutputValue(string name, bool value) => SetOutput(name, ResourceFormat.BOOL, value);
-
-    private void SetOutput<T>(string name, ResourceFormat format, T value)
+    protected void SetOutputValue<T>(string name, T value)
     {
         int index = _outputResources.FindIndex(r => r is DbResource && r.Name == name);
         if (index < 0)
             throw new ArgumentException($"There is no DB output named '{name}'.", nameof(name));
 
         var resource = (DbResource)_outputResources[index];
-        if (resource.Format != format)
-            throw new InvalidOperationException($"Output resource '{name}' has format {resource.Format}, not {format}.");
-
         _outputResources[index] = resource with { Value = JsonSerializer.SerializeToElement(new { value }) };
     }
 
@@ -180,15 +155,7 @@ public abstract class AbstractRunner : IDisposable
 
         string content = await File.ReadAllTextAsync(filePath, cancellationToken);
 
-        object value = resource.Format switch
-        {
-            ResourceFormat.JSON => JsonSerializer.Deserialize<JsonElement>(content),
-            ResourceFormat.INT => int.Parse(content.Trim(), CultureInfo.InvariantCulture),
-            ResourceFormat.FLOAT => float.Parse(content.Trim(), CultureInfo.InvariantCulture),
-            ResourceFormat.DOUBLE => double.Parse(content.Trim(), CultureInfo.InvariantCulture),
-            ResourceFormat.BOOL => bool.Parse(content.Trim()),
-            _ => throw new NotSupportedException($"DB resource format {resource.Format} is not supported."),
-        };
+        var value = JsonSerializer.Deserialize<JsonElement>(content);
 
         return resource with { Value = JsonSerializer.SerializeToElement(new { value }) };
     }

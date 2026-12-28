@@ -11,15 +11,17 @@ public class RunnerFactory
 {
     private static readonly Dictionary<int, Func<Assignment, AbstractRunner>> RunnerDefinitions = new()
     { // JobTypeId : creates AbstractRunner
-        [JobTypes.AppendText] = a => new AppendTextJob(a),
-        [JobTypes.PrependText] = a => new PrependTextJob(a),
-        [JobTypes.DnaAeonEncode] = a => new DnaAeonJob(a, DnaAeonMode.Encode),
-        [JobTypes.DnaAeonDecode] = a => new DnaAeonJob(a, DnaAeonMode.Decode),
-        [JobTypes.Dt4dds] = a => new DT4DDS(a),
-        [JobTypes.ShapleyAnalysis] = a => new ShapleyAnalysis(a),
-        [JobTypes.ChamaeleoEncode] = a => new ChamaeleoJob(a, ChamaeleoMode.Encode),
-        [JobTypes.ChamaeleoDecode] = a => new ChamaeleoJob(a, ChamaeleoMode.Decode),
+        [JobTypes.AppendText.TypeId] = a => new AppendTextJob(a),
+        [JobTypes.PrependText.TypeId] = a => new PrependTextJob(a),
+        [JobTypes.DnaAeonEncode.TypeId] = a => new DnaAeonJob(a, DnaAeonMode.Encode),
+        [JobTypes.DnaAeonDecode.TypeId] = a => new DnaAeonJob(a, DnaAeonMode.Decode),
+        [JobTypes.Dt4dds.TypeId] = a => new DT4DDS(a),
+        [JobTypes.ShapleyAnalysis.TypeId] = a => new ShapleyAnalysisJob(a),
+        [JobTypes.ChamaeleoEncode.TypeId] = a => new ChamaeleoJob(a, ChamaeleoMode.Encode),
+        [JobTypes.ChamaeleoDecode.TypeId] = a => new ChamaeleoJob(a, ChamaeleoMode.Decode),
     };
+
+    public IReadOnlyList<int> JobTypeIds { get; }
 
     private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);
 
@@ -31,8 +33,16 @@ public class RunnerFactory
 
     public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
-    public RunnerFactory(S3manager s3, string workDir, CancellationToken stopping)
+    public RunnerFactory(S3manager s3, string workDir, IReadOnlyList<int> jobTypeIds, CancellationToken stopping)
     {
+        var missing = JobTypes.All.Where(type => !RunnerDefinitions.ContainsKey(type.TypeId)).Select(type => type.TypeName).ToList();
+        if (missing.Count > 0)
+            throw new InvalidOperationException($"No runner for job types: {string.Join(", ", missing)}.");
+
+        if (jobTypeIds.Count == 0)
+            throw new InvalidOperationException("No job types configured.");
+
+        JobTypeIds = jobTypeIds;
         _s3 = s3;
         _workDir = workDir;
         _stopping = stopping;
