@@ -49,16 +49,16 @@ public class S3manager
         }
     }
 
-    public async Task<bool> ResourceExists(string key)
+    public async Task<long?> ResourceSize(string key)
     {
         try
         {
-            await Client.GetObjectMetadataAsync(bucket, key);
-            return true;
+            var metadata = await Client.GetObjectMetadataAsync(bucket, key);
+            return metadata.ContentLength;
         }
         catch (AmazonS3Exception e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            return false;
+            return null;
         }
     }
 }
