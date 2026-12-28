@@ -1,25 +1,25 @@
 namespace Shared.Contracts;
 
-public class AppendText() : Job(311, "append text")
+public class AppendText() : Job(311, "append-text")
 {
     public S3Input Text { get; } = new("text.txt");
     public S3Output Result { get; } = new("text.txt");
 }
 
-public class PrependText() : Job(411, "prepend text")
+public class PrependText() : Job(411, "prepend-text")
 {
     public S3Input Text { get; } = new("text.txt");
     public S3Output Result { get; } = new("text.txt");
 }
 
-public class DnaAeonEncode() : Job(1, "encode DNA-Aeon")
+public class DnaAeonEncode() : Job(1, "dna-aeon-encode")
 {
     public S3Input D { get; } = new("D");
     public S3Output EncodedFasta { get; } = new("encoded.fasta");
     public S3Output EncodedIni { get; } = new("encoded.ini");
 }
 
-public class DnaAeonDecode() : Job(2, "decode DNA-Aeon")
+public class DnaAeonDecode() : Job(2, "dna-aeon-decode")
 {
     public S3Input OriginalData { get; } = new("originalData");
     public S3Input EncodedFasta { get; } = new("encoded.fasta");
@@ -34,19 +34,19 @@ public class Dt4dds() : Job(3, "dt4dds")
     public S3Output Stats { get; } = new("stats.json");
 }
 
-public class ShapleyAnalysis() : Job(4, "shapley analysis")
+public class ShapleyAnalysis() : Job(4, "shapley-analysis")
 {
     public DbListInput Results { get; } = new("results");
 }
 
-public class ChamaeleoEncode() : Job(5, "encode Chamaeleo")
+public class ChamaeleoEncode() : Job(5, "chamaeleo-encode")
 {
     public S3Input OriginalData { get; } = new("originalData");
     public S3Output EncodedFasta { get; } = new("encoded.fasta");
     public S3Output Model { get; } = new("model.pkl");
 }
 
-public class ChamaeleoDecode() : Job(6, "decode Chamaeleo")
+public class ChamaeleoDecode() : Job(6, "chamaeleo-decode")
 {
     public S3Input OriginalData { get; } = new("originalData");
     public S3Input EncodedFasta { get; } = new("encoded.fasta");

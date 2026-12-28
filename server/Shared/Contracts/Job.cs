@@ -46,7 +46,9 @@ public class DbListInput(string name) : InputPort(name, ResourceLocation.DB, isL
 public abstract class Job(int typeId, string typeName)
 {
     public int TypeId { get; } = typeId;
-    public string TypeName { get; } = typeName;
+    public string TypeName { get; } = typeName.Any(char.IsWhiteSpace)
+        ? throw new ArgumentException($"Job type name '{typeName}' must not contain spaces.", nameof(typeName))
+        : typeName;
     public JsonElement Params { get; init; } = JsonElement.Parse("{}");
 
     public IEnumerable<Port> Ports => GetType().GetProperties()
