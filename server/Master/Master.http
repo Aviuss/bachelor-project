@@ -28,10 +28,12 @@ Content-Type: application/json
   "pipelineType": "dna-aeon-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
   }
 }
 
+## SEND
 ### Chamaeleo YinYangCode + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -41,6 +43,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "YinYangCode",
       "params": {},
@@ -48,10 +51,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000012, 0.0000175, 0.0000225, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo YinYangCode + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -61,6 +65,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "YinYangCode",
       "params": {},
@@ -71,10 +76,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000012, 0.0000175, 0.0000225, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo YinYangCode + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -84,6 +90,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "YinYangCode",
       "params": {},
@@ -96,10 +103,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000005, 0.000007, 0.000009, 0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
+## SEND
 ### Chamaeleo DNAFountain + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -109,6 +117,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "DNAFountain",
       "params": {
@@ -118,10 +127,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000005, 0.000008, 0.000012, 0.00002, 0.00003, 0.00004, 0.00006, 0.0001, 0.0002, 0.0005, 0.001, 0.1]
   }
 }
 
+## SEND
 ### Chamaeleo DNAFountain + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -131,6 +141,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "DNAFountain",
       "params": {
@@ -143,10 +154,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000005, 0.000008, 0.000012, 0.00002, 0.00003, 0.00004, 0.00006, 0.0001, 0.0002, 0.0005, 0.001, 0.1]
   }
 }
 
+## SEND
 ### Chamaeleo DNAFountain + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -156,6 +168,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "DNAFountain",
       "params": {
@@ -170,10 +183,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000005, 0.000008, 0.000012, 0.00002, 0.00003, 0.00004, 0.00006, 0.0001, 0.0002, 0.0005, 0.001, 0.1]
   }
 }
 
+## SEND
 ### Chamaeleo Goldman + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -183,6 +197,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Goldman",
       "params": {},
@@ -190,10 +205,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000007, 0.000009, 0.000012, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo Goldman + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -203,6 +219,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Goldman",
       "params": {},
@@ -213,10 +230,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000008, 0.000015, 0.00002, 0.000025, 0.00003, 0.00004, 0.00005, 0.00006, 0.00008, 0.0002, 0.0005]
   }
 }
 
+## SEND
 ### Chamaeleo Goldman + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -226,6 +244,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Goldman",
       "params": {},
@@ -238,10 +257,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000007, 0.000009, 0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
+## SEND
 ### Chamaeleo Church + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -251,6 +271,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Church",
       "params": {},
@@ -258,10 +279,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000012, 0.0000175, 0.0000225, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo Church + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -271,6 +293,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Church",
       "params": {},
@@ -281,10 +304,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000012, 0.0000175, 0.0000225, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo Church + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -294,6 +318,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Church",
       "params": {},
@@ -306,10 +331,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000007, 0.000009, 0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
+## SEND
 ### Chamaeleo Grass + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -319,6 +345,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Grass",
       "params": {},
@@ -326,10 +353,11 @@ Content-Type: application/json
       "segment_length": 128,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000005, 0.000007, 0.000009, 0.000012, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo Grass + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -339,6 +367,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Grass",
       "params": {},
@@ -349,10 +378,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000007, 0.000009, 0.000012, 0.000035, 0.000045, 0.00015, 0.0002, 0.0003, 0.0005, 0.0007]
   }
 }
 
+## SEND
 ### Chamaeleo Grass + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -362,6 +392,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Grass",
       "params": {},
@@ -374,10 +405,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.000001, 0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000007, 0.000009, 0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
+## SEND
 ### Chamaeleo Blawat + no error correction
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -387,6 +419,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Blawat",
       "params": {},
@@ -394,10 +427,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000008, 0.00001, 0.000012, 0.000035, 0.000045, 0.0001, 0.00015, 0.0002, 0.0003, 0.0005, 0.001, 0.1]
   }
 }
 
+## SEND
 ### Chamaeleo Blawat + Hamming
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -407,6 +441,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Blawat",
       "params": {},
@@ -417,10 +452,11 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000006, 0.000008, 0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
+## SEND
 ### Chamaeleo Blawat + ReedSolomon
 POST {{Public_HostAddress}}/api/requests
 Accept: application/json
@@ -430,6 +466,7 @@ Content-Type: application/json
   "pipelineType": "chamaeleo-and-dt4dds",
   "email": null,
   "params": {
+    "seed_dt4dds": 1,
     "encode": {
       "scheme": "Blawat",
       "params": {},
@@ -442,13 +479,13 @@ Content-Type: application/json
       "segment_length": 120,
       "index_length": 16
     },
-    "dilution_values": [0.00001, 0.0001, 0.001, 0.1, 0.3]
+    "dilution_values": [0.000012, 0.0000175, 0.0000225, 0.0000275, 0.000035, 0.000045, 0.000055]
   }
 }
 
 ###
 
-PUT {{Public_HostAddress}}/api/requests/23c41b1b-6b01-4380-9030-630435992168/uploads/fb0f34f6-4bbb-4e3b-b1c7-458a58a74faa?fileName=hello.txt
+PUT {{Public_HostAddress}}/api/requests/f56bed0c-ebb3-4fd5-81af-c563f4ccdf15/uploads/e49d9b97-f834-4931-8bcd-048acda47175?fileName=hello.txt
 Content-Type: text/plain
 
 Gdy miałem sześć lat, zobaczyłem pewnego razu wspaniały obrazek w książce opisującej puszczę dziewiczą. Książka nazywała się Historie prawdziwe. Obrazek przedstawiał węża boa, połykającego drapieżne zwierzę. Oto kopia rysunku:
