@@ -1,6 +1,7 @@
 using Master.Endpoints.Private;
 using Master.Endpoints.Public;
 using Master.Agent;
+using Master.Pipelines;
 using Npgsql;
 using Shared;
 
@@ -23,6 +24,8 @@ public class Program
 
         var publicApp = BuildApi(args, "PUBLIC_API_PORT", 5080);
         publicApp.MapPublicApi();
+
+        await JobToSQL.RunAsync(agentApp.Services.GetRequiredService<NpgsqlDataSource>());
 
         await agentApp.StartAsync();
         await publicApp.StartAsync();
