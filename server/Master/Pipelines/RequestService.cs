@@ -70,7 +70,11 @@ public static class RequestService
                 """,
                 new { resourceId, fileName, size, sha256 }, transaction);
 
-            await JobReadiness.UpdateAsync(connection, transaction);
+            var consumerJobIds = await connection.QueryAsync<int>(
+                "SELECT job_id FROM job_inputs WHERE resource_id = @resourceId",
+                new { resourceId }, transaction);
+
+            await JobReadiness.UpdateAsync(connection, transaction, consumerJobIds);
             await transaction.CommitAsync();
         }
         finally

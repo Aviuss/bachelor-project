@@ -11,6 +11,7 @@ public abstract class AbstractPipeline
     private NpgsqlTransaction _transaction = null!;
     private Guid _requestId;
     private readonly List<UploadSlot> _uploads = [];
+    private readonly List<int> _jobIds = [];
 
     public abstract string Version { get; }
 
@@ -27,7 +28,7 @@ public abstract class AbstractPipeline
             new { pipelineTypeId, Version, email }, transaction);
 
         await BuildAsync(parameters);
-        await JobReadiness.UpdateAsync(connection, transaction);
+        await JobReadiness.UpdateAsync(connection, transaction, _jobIds);
 
         return new PipelineCreated(_requestId, _uploads);
     }
@@ -50,6 +51,7 @@ public abstract class AbstractPipeline
             """,
             new { jobId, jobTypeId }, _transaction);
 
+        _jobIds.Add(jobId);
         return jobId;
     }
 
@@ -74,6 +76,13 @@ public abstract class AbstractPipeline
 
     protected async Task LinkInputAsync(int jobId, string inputName, Guid resourceId)
     {
+        int? producerJobId = await _connection.QuerySingleOrDefaultAsync<int?>(
+            "SELECT producer_job_id FROM resources WHERE id = @resourceId",
+            new { resourceId }, _transaction);
+
+        if (producerJobId >= jobId)
+            throw new InvalidOperationException($"Job {jobId} must be added after its producer job {producerJobId}.");
+
         int linked = await _connection.ExecuteAsync(
             """
             INSERT INTO job_inputs (job_id, job_type_io_id, resource_id)
