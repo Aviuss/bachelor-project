@@ -1,8 +1,17 @@
-namespace Master.Agent;
+using System.Text.Json;
+using Dapper;
+using Npgsql;
+using Shared.Contracts;
 
-public record JobEstimate(int MemMb, decimal Cpu, int TimeoutS);
+namespace Master.Agent;
 
 public static class JobEstimator
 {
-    public static JobEstimate Estimate(int jobId) => new(MemMb: 1024, Cpu: 1.0m, TimeoutS: 3600);
+    public static async Task<JobEstimate> EstimateAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, int jobId)
+    {
+        var (jobTypeId, parameters) = await connection.QuerySingleAsync<(int, string)>(
+            "SELECT job_type_id, params::text FROM jobs WHERE id = @jobId", new { jobId }, transaction);
+
+        return JobTypes.ById[jobTypeId].Estimate(JsonElement.Parse(parameters));
+    }
 }

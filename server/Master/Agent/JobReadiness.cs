@@ -12,7 +12,7 @@ public static class JobReadiness
         {
             await JobAttemptsLock.AcquireAsync(connection, transaction, jobId);
 
-            var estimate = JobEstimator.Estimate(jobId);
+            var estimate = await JobEstimator.EstimateAsync(connection, transaction, jobId);
 
             await connection.ExecuteAsync(
                 """
