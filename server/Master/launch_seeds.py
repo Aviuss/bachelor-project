@@ -8,6 +8,7 @@ from pathlib import Path
 STAGE_COMBINATIONS = 16
 
 CHAMAELEO = "chamaeleo-and-dt4dds"
+DNA_AEON = "dna-aeon-and-dt4dds"
 
 ERROR_CORRECTIONS = {
     "no error correction": None,
@@ -15,7 +16,11 @@ ERROR_CORRECTIONS = {
     "ReedSolomon": {"name": "ReedSolomon", "params": {"check_size": 3}},
 }
 
-DILUTIONS = [0.00002, 0.00003, 0.00004, 0.0001, 0.001]
+#DILUTIONS = [0.00002, 0.00003, 0.00004, 0.0001, 0.001]
+DILUTIONS = [0.005]
+
+#DNA_AEON_DILUTIONS = [0.000004, 0.000008, 0.000013, 0.00002]
+DNA_AEON_DILUTIONS = [0.000003]
 
 SCHEMES = ["Church", "YinYangCode"]
 
@@ -29,16 +34,25 @@ CODECS = [
     }
     for scheme in SCHEMES
     for correction in ERROR_CORRECTIONS
+] + [
+    {
+        "name": "DNA-Aeon",
+        "pipeline": DNA_AEON,
+        "encode": None,
+        "dilutions": DNA_AEON_DILUTIONS,
+    }
 ]
 
-SEEDS = range(1, 31)
+SEEDS = range(1, 11)
 
 
-def plan(from_seed):
+def plan(pipeline, from_seed):
     for seed in SEEDS:
         if seed < from_seed:
             continue
         for codec in CODECS:
+            if codec["pipeline"] != pipeline:
+                continue
             params = {"seed_dt4dds": seed}
             if codec["encode"] is not None:
                 params["encode"] = codec["encode"]
@@ -77,12 +91,13 @@ def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--host", required=True)
     parser.add_argument("--file", required=True, type=Path)
+    parser.add_argument("--pipeline", required=True, choices=sorted({c["pipeline"] for c in CODECS}))
     parser.add_argument("--dry-run", action="store_true")
     parser.add_argument("--from-seed", type=int, default=SEEDS[0])
     args = parser.parse_args()
 
     data = args.file.read_bytes()
-    requests = list(plan(args.from_seed))
+    requests = list(plan(args.pipeline, args.from_seed))
     combinations = sum(len(c["dilutions"]) * STAGE_COMBINATIONS for c, _, _ in requests)
     jobs = sum(1 + 2 * len(c["dilutions"]) * STAGE_COMBINATIONS for c, _, _ in requests)
     print(f"requests: {len(requests)}, combinations: {combinations}, jobs: {jobs}", file=sys.stderr)
