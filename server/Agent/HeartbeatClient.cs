@@ -66,7 +66,7 @@ class HeartbeatClient : IDisposable
         using var requestToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, runsChanged);
         try
         {
-            var request = new HeartbeatRequest(_runners.GetReports());
+            var request = new HeartbeatRequest(_runners.GetReports(), _runners.JobTypeIds);
             using var response = await _client.PostAsJsonAsync("/agent/v1/heartbeat", request, requestToken.Token);
             response.EnsureSuccessStatusCode();
 

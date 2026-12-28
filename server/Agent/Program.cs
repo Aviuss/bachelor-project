@@ -2,6 +2,7 @@
 using System.Data;
 using System.IO;
 using System.Runtime.InteropServices;
+using Shared.Contracts;
 
 namespace Agent;
 
@@ -18,7 +19,13 @@ public class Program
         using var onInterrupt = PosixSignalRegistration.Create(PosixSignal.SIGINT, Stop);
         using var onTerminate = PosixSignalRegistration.Create(PosixSignal.SIGTERM, Stop);
 
-        var runners = new Runner.RunnerFactory(CreateS3Manager(), Required("AGENT_WORK_DIR"), stopping.Token);
+        var jobTypeIds = Required("AGENT_JOB_TYPES")
+            .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .Select(name => JobTypes.All.FirstOrDefault(type => type.TypeName == name)?.TypeId
+                            ?? throw new InvalidOperationException($"Unknown job type '{name}'."))
+            .ToList();
+
+        var runners = new Runner.RunnerFactory(CreateS3Manager(), Required("AGENT_WORK_DIR"), jobTypeIds, stopping.Token);
         using var heartbeat = new HeartbeatClient(Required("MASTER_AGENT_URL"), Required("AGENT_TOKEN"), runners);
         await heartbeat.RunAsync(stopping.Token);
 

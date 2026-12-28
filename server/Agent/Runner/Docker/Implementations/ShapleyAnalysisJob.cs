@@ -6,11 +6,11 @@ using System.Text.Json;
 namespace Agent.Runner.Docker.Implementations;
 
 
-public class ShapleyAnalysis : DockerRunner
+public class ShapleyAnalysisJob : DockerRunner
 {
     protected override bool UseFilesForDbResources => false;
 
-    public ShapleyAnalysis(Assignment assignment) : base(assignment, "shapleyanalysis:v1")
+    public ShapleyAnalysisJob(Assignment assignment) : base(assignment, "shapleyanalysis:v1")
     {
         ContainerInputDir = "indir";
         ContainerOutputDir = "outdir";

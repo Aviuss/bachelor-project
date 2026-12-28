@@ -25,7 +25,7 @@ public static class AttemptReports
         await using var connection = await db.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
 
-        await JobAttemptsLock.AcquireAsync(connection, transaction);
+        await JobAttemptsLock.AcquireAsync(connection, transaction, report.JobId);
 
         var stateInDB = await connection.QuerySingleAsync<AttemptStateInDB>(
             """
@@ -115,7 +115,7 @@ public static class AttemptReports
 
             case (RunStatus.Assigned or RunStatus.Running, null, RunStatus.Failed):
                 await SaveCurrentReportStatus(connection, transaction, report);
-                await JobReadiness.UpdateAsync(connection, transaction);
+                await JobReadiness.UpdateAsync(connection, transaction, [report.JobId]);
                 s3Tasks.AddRange(DeleteOutputs(s3, report));
                 return (ProcessResponse.CLOSE, s3Tasks);
 
@@ -131,14 +131,24 @@ public static class AttemptReports
         {
             var failed = report with { Status = RunStatus.Failed, Error = "reported outputs are missing in S3" };
             await SaveCurrentReportStatus(connection, transaction, failed);
-            await JobReadiness.UpdateAsync(connection, transaction);
+            await JobReadiness.UpdateAsync(connection, transaction, [report.JobId]);
             s3Tasks.AddRange(DeleteOutputs(s3, report));
             return;
         }
 
         await SaveCurrentReportStatus(connection, transaction, report);
         await CancelOtherAttemptsAsync(connection, transaction, report);
-        await JobReadiness.UpdateAsync(connection, transaction);
+
+        var consumerJobIds = await connection.QueryAsync<int>(
+            """
+            SELECT link.job_id
+            FROM job_inputs AS link
+            JOIN resources AS resource ON resource.id = link.resource_id
+            WHERE resource.producer_job_id = @JobId
+            """,
+            new { report.JobId }, transaction);
+
+        await JobReadiness.UpdateAsync(connection, transaction, consumerJobIds);
     }
 
     private static Task CancelAttemptAsync(

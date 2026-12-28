@@ -16,13 +16,8 @@ CREATE TABLE pipeline_types (
 );
 
 CREATE TABLE job_types (
-	id   int  GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+	id   int  PRIMARY KEY,
 	name text NOT NULL UNIQUE
-);
-
-CREATE TABLE resource_formats (
-	id          int               GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-	name        text              NOT NULL UNIQUE
 );
 
 CREATE TABLE job_type_io (
@@ -30,10 +25,9 @@ CREATE TABLE job_type_io (
 	job_type_id int               NOT NULL REFERENCES job_types(id),
 	direction   io_direction      NOT NULL,
 	name        text              NOT NULL,
-	format_id   int               NOT NULL REFERENCES resource_formats(id),
 	location_id resource_location NOT NULL,
 	is_list     boolean           NOT NULL DEFAULT false,
-	UNIQUE (job_type_id, direction, name, format_id),
+	UNIQUE (job_type_id, direction, name),
 	CHECK (NOT is_list OR direction = 'in')
 );
 

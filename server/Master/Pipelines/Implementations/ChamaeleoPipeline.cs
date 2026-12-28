@@ -7,29 +7,32 @@ public class ChamaeleoPipeline : AbstractPipeline
 {
     public override string Version => "1";
 
-    protected override async Task BuildAsync(JsonElement parameters)
+    protected override void Build(JsonElement parameters)
     {
         var encodeParams = parameters.GetProperty("encode");
         string codec = $"Chamaeleo-{encodeParams.GetProperty("scheme").GetString()}";
 
-        var data = await AddUploadAsync("originalData");
+        var data = Upload("originalData");
 
-        int encode = await AddJobAsync("encode", JobTypes.ChamaeleoEncode, encodeParams);
-        await LinkInputAsync(encode, "originalData", data);
-        var encodedFasta = await OutputOfAsync(encode, "encoded.fasta");
-        var model = await OutputOfAsync(encode, "model.pkl");
+        var encode = Add("encode", new ChamaeleoEncode { Params = encodeParams, OriginalData = { From = data } });
 
         var runs = Dt4ddsRuns.Create(codec, parameters.GetProperty("dilution_values").Deserialize<double[]>()!, parameters.GetProperty("seed_dt4dds").GetInt32());
 
         for (int i = 0; i < runs.Count; i++)
         {
-            int dt4dds = await AddJobAsync($"dt4dds-{i}", JobTypes.Dt4dds, JsonSerializer.SerializeToElement(runs[i].Config));
-            await LinkInputAsync(dt4dds, "encoded.fasta", encodedFasta);
+            var dt4dds = Add($"dt4dds-{i}", new Dt4dds
+            {
+                Params = JsonSerializer.SerializeToElement(runs[i].Config),
+                EncodedFasta = { From = encode.EncodedFasta },
+            });
 
-            int decode = await AddJobAsync($"decode-{i}", JobTypes.ChamaeleoDecode, JsonSerializer.SerializeToElement(runs[i].Combination));
-            await LinkInputAsync(decode, "originalData", data);
-            await LinkInputAsync(decode, "encoded.fasta", await OutputOfAsync(dt4dds, "output.fasta"));
-            await LinkInputAsync(decode, "model.pkl", model);
+            Add($"decode-{i}", new ChamaeleoDecode
+            {
+                Params = JsonSerializer.SerializeToElement(runs[i].Combination),
+                OriginalData = { From = data },
+                EncodedFasta = { From = dt4dds.OutputFasta },
+                Model = { From = encode.Model },
+            });
         }
     }
 }
