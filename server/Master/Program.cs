@@ -19,7 +19,7 @@ public class Program
         }
 
         var agentApp = BuildApi(args, "AGENT_API_PORT", 5081,
-            services => services.AddHostedService<JobTimeoutService>());
+            services => services.AddHostedService<JobTimeoutService>().AddHostedService<FeatureStatsService>());
         agentApp.MapAgentApi();
 
         var publicApp = BuildApi(args, "PUBLIC_API_PORT", 5080);

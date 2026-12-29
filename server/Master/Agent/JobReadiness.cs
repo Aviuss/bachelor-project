@@ -14,7 +14,7 @@ public static class JobReadiness
 
             var estimate = await JobEstimator.EstimateAsync(connection, transaction, jobId);
 
-            await connection.ExecuteAsync(
+            int created = await connection.ExecuteAsync(
                 """
                 INSERT INTO job_attempts (job_id, status, mem_mb, cpu, timeout_s)
                 SELECT job.id, 'ready'::attempt_status, @MemMb, @Cpu, @TimeoutS
@@ -30,6 +30,9 @@ public static class JobReadiness
                 """,
                 new { jobId, estimate.MemMb, estimate.Cpu, estimate.TimeoutS, MaxAttempts },
                 transaction);
+
+            if (created == 1)
+                await JobEstimator.StoreFeaturesAsync(connection, transaction, jobId);
         }
     }
 }

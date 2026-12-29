@@ -56,6 +56,8 @@ public static class AssignmentQueries
         if (attemptId is null)
             return [];
 
+        await JobEstimator.EstimateForMachineAsync(connection, transaction, attemptId.Value, machineId);
+
         var attempt = await connection.QuerySingleAsync<AttemptRow>(
             """
             SELECT a.id            AS AttemptId,
