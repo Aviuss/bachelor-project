@@ -56,4 +56,8 @@ public abstract class Job(int typeId, string typeName)
         .Select(property => (Port)property.GetValue(this)!);
 
     public virtual JobEstimate Estimate(JsonElement parameters) => new(MemMb: 1024, Cpu: 1.0m, TimeoutS: 600);
+
+    public virtual double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) => [];
+
+    public virtual string Group(JsonElement parameters) => "";
 }

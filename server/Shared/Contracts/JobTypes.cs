@@ -1,3 +1,5 @@
+using System.Text.Json;
+
 namespace Shared.Contracts;
 
 public class AppendText() : Job(311, "append-text")
@@ -32,6 +34,12 @@ public class Dt4dds() : Job(3, "dt4dds")
     public S3Input EncodedFasta { get; } = new("encoded.fasta");
     public S3Output OutputFasta { get; } = new("output.fasta");
     public S3Output Stats { get; } = new("stats.json");
+
+    public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+    [
+        Math.Log(inputSizes[EncodedFasta.Name]),
+        parameters.GetProperty("processes").GetProperty("dilution").GetProperty("percent").GetDouble(),
+    ];
 }
 
 public class ShapleyAnalysis() : Job(4, "shapley-analysis")
@@ -44,6 +52,11 @@ public class ChamaeleoEncode() : Job(5, "chamaeleo-encode")
     public S3Input OriginalData { get; } = new("originalData");
     public S3Output EncodedFasta { get; } = new("encoded.fasta");
     public S3Output Model { get; } = new("model.pkl");
+
+    public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+        [Math.Log(inputSizes[OriginalData.Name])];
+
+    public override string Group(JsonElement parameters) => parameters.GetProperty("scheme").GetString()!;
 }
 
 public class ChamaeleoDecode() : Job(6, "chamaeleo-decode")
