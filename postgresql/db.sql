@@ -1,3 +1,5 @@
+CREATE EXTENSION vector;
+
 CREATE TYPE attempt_status AS ENUM (
     'ready',
 	'assigned',
@@ -16,8 +18,11 @@ CREATE TABLE pipeline_types (
 );
 
 CREATE TABLE job_types (
-	id   int  PRIMARY KEY,
-	name text NOT NULL UNIQUE
+	id                int                PRIMARY KEY,
+	name              text               NOT NULL UNIQUE,
+	feature_means     double precision[],
+	feature_stds      double precision[],
+	feature_row_count int                NOT NULL DEFAULT 0
 );
 
 CREATE TABLE job_type_io (
@@ -53,6 +58,9 @@ CREATE TABLE jobs (
 	name        text  NOT NULL,
 	job_type_id int   NOT NULL REFERENCES job_types(id),
 	params      jsonb NOT NULL,
+	features      double precision[],
+	feature_group text,
+	normalized_features vector,
 	UNIQUE (request_id, name)
 );
 
