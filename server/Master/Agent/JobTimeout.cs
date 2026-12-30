@@ -6,7 +6,7 @@ namespace Master.Agent;
 public static class JobTimeout
 {
     private const string Expired =
-        "status IN ('assigned', 'running') AND assigned_at + make_interval(secs => timeout_s) < now()";
+        "status IN ('assigned', 'running') AND assigned_at + make_interval(secs => timeout_s) + interval '60 seconds' < now()";
 
     public static async Task UpdateAsync(NpgsqlConnection connection, NpgsqlTransaction transaction) {
         var expiredJobIds = (await connection.QueryAsync<int>(
