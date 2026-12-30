@@ -60,8 +60,34 @@ public static class JobEstimator
             new { jobId, Features = type.Features(json, inputSizes), Group = type.Group(json) }, transaction);
     }
 
+    private static async Task<bool> RaiseLimitsAfterFailureAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId)
+    {
+        var attempts = (await connection.QueryAsync<(int TimeoutS, int MemMb, string? FailureReason)>(
+            """
+            SELECT timeout_s, mem_mb, failure_reason::text
+            FROM job_attempts
+            WHERE job_id = (SELECT job_id FROM job_attempts WHERE id = @attemptId)
+            """,
+            new { attemptId }, transaction)).ToList();
+
+        if (!attempts.Any(attempt => attempt.FailureReason is "timeout" or "oom"))
+            return false;
+
+        int timeoutS = attempts.Max(attempt => attempt.FailureReason == "timeout" ? attempt.TimeoutS * 2 : attempt.TimeoutS);
+        int memMb = attempts.Max(attempt => attempt.FailureReason == "oom" ? attempt.MemMb * 2 : attempt.MemMb);
+
+        await connection.ExecuteAsync(
+            "UPDATE job_attempts SET timeout_s = @timeoutS, mem_mb = @memMb WHERE id = @attemptId",
+            new { attemptId, timeoutS, memMb }, transaction);
+
+        return true;
+    }
+
     public static async Task EstimateForMachineAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, Guid machineId)
     {
+        if (await RaiseLimitsAfterFailureAsync(connection, transaction, attemptId))
+            return;
+
         int? dimensions = await connection.QuerySingleAsync<int?>(
             "SELECT cardinality(j.features) FROM job_attempts a JOIN jobs j ON j.id = a.job_id WHERE a.id = @attemptId",
             new { attemptId }, transaction);

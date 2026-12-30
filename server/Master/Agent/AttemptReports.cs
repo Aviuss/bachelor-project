@@ -129,7 +129,7 @@ public static class AttemptReports
     {
         if (!await ClaimOutputsAsync(connection, transaction, s3, report))
         {
-            var failed = report with { Status = RunStatus.Failed, Error = "reported outputs are missing in S3" };
+            var failed = report with { Status = RunStatus.Failed, Error = "reported outputs are missing in S3", FailureReason = FailureReason.Error };
             await SaveCurrentReportStatus(connection, transaction, failed);
             await JobReadiness.UpdateAsync(connection, transaction, [report.JobId]);
             s3Tasks.AddRange(DeleteOutputs(s3, report));
@@ -172,6 +172,7 @@ public static class AttemptReports
             UPDATE job_attempts
             SET status = @Status::attempt_status,
                 error = @Error,
+                failure_reason = @FailureReason::failure_reason,
                 started_at = COALESCE(started_at, @StartedAt, CASE WHEN @IsStarted THEN now() END),
                 finished_at = COALESCE(@FinishedAt, CASE WHEN @IsFinal THEN now() END),
                 peak_mem_mb = @PeakMemMb,
@@ -185,6 +186,7 @@ public static class AttemptReports
                 report.CpuSeconds,
                 Status = report.Status.ToString().ToLowerInvariant(),
                 report.Error,
+                FailureReason = report.FailureReason?.ToString().ToLowerInvariant(),
                 StartedAt = report.StartedAt?.ToUniversalTime(),
                 FinishedAt = report.FinishedAt?.ToUniversalTime(),
                 IsStarted = report.Status is not (RunStatus.Ready or RunStatus.Assigned),

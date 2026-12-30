@@ -105,7 +105,13 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             Console.WriteLine("------------------------------------\n");
 
             if (waitResponse.StatusCode != 0)
+            {
+                var container = await _client.Containers.InspectContainerAsync(containerId, cancellationToken);
+                if (container.State?.OOMKilled == true)
+                    Reason = FailureReason.Oom;
+
                 throw new InvalidOperationException($"Container exited with code {waitResponse.StatusCode}.");
+            }
         }
         finally
         {

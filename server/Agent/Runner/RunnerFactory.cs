@@ -96,11 +96,11 @@ public class RunnerFactory
             var runner = run.Runner;
             if (runner is null)
             {
-                reports.Add(new AttemptReport(key.JobId, key.AttemptId, RunStatus.Failed, run.RejectedError, null, null, []));
+                reports.Add(new AttemptReport(key.JobId, key.AttemptId, RunStatus.Failed, run.RejectedError, null, null, [], FailureReason: FailureReason.Error));
                 continue;
             }
 
-            reports.Add(new AttemptReport(key.JobId, key.AttemptId, runner.Status, runner.Error?.Message, runner.StartedAt, runner.FinishedAt, runner.OutputResources, runner.PeakMemMb, runner.CpuSeconds));
+            reports.Add(new AttemptReport(key.JobId, key.AttemptId, runner.Status, runner.Error?.Message, runner.StartedAt, runner.FinishedAt, runner.OutputResources, runner.PeakMemMb, runner.CpuSeconds, runner.Reason));
         }
 
         return reports;

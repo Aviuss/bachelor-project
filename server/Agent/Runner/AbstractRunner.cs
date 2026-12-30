@@ -14,6 +14,7 @@ public abstract class AbstractRunner : IDisposable
 
     public void Cancel() => _cancellation.Cancel();
     public Exception? Error { get; private set; }
+    public FailureReason? Reason { get; protected set; }
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
     public int? PeakMemMb { get; protected set; }
@@ -217,16 +218,19 @@ public abstract class AbstractRunner : IDisposable
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             error = new OperationCanceledException("Agent shut down.");
+            Reason = FailureReason.Shutdown;
             Console.WriteLine($"[Runner] Próba {AttemptId} przerwana przez wyłączenie agenta.");
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
             error = new TimeoutException($"Attempt exceeded the time limit of {Timeout.TotalMinutes} minutes.");
+            Reason = FailureReason.Timeout;
             Console.WriteLine($"[Runner] Próba {AttemptId} przekroczyła limit czasu ({Timeout.TotalMinutes} min).");
         }
         catch (Exception ex)
         {
             error = ex;
+            Reason ??= FailureReason.Error;
             Console.WriteLine($"[Runner] Próba {AttemptId} nie powiodła się: {ex.Message}");
         }
         finally

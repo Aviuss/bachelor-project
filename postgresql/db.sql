@@ -8,6 +8,7 @@ CREATE TYPE attempt_status AS ENUM (
 	'failed',
 	'cancelled'
 );
+CREATE TYPE failure_reason    AS ENUM ('timeout','oom','error','shutdown');
 CREATE TYPE resource_status   AS ENUM ('pending','available','failed','deleted');
 CREATE TYPE io_direction      AS ENUM ('in','out');
 CREATE TYPE resource_location AS ENUM ('s3', 'db');
@@ -76,6 +77,7 @@ CREATE TABLE job_attempts (
 	peak_mem_mb  int,
 	cpu_seconds  double precision,
 	error        text,
+	failure_reason failure_reason,
 	created_at   timestamptz  NOT NULL DEFAULT now(),
 	assigned_at  timestamptz,
 	started_at   timestamptz,
