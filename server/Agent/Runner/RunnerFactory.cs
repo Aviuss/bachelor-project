@@ -70,7 +70,6 @@ public class RunnerFactory
             runner = create(assignment);
             runner.WorkDir = _workDir;
             runner.MaxMemoryMegaBytes = MaxMemoryMegaBytes;
-            runner.MaxCpuCores = MaxCpuCores;
         }
         catch (Exception ex)
         {
