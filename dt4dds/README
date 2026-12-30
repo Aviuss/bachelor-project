@@ -1,0 +1,1 @@
+sudo docker build . -t dt4dds-custom:v1
