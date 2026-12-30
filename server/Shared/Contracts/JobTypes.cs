@@ -37,7 +37,7 @@ public class Dt4dds() : Job(3, "dt4dds")
 
     public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
     [
-        Math.Log(inputSizes[EncodedFasta.Name]),
+        Math.Log(inputSizes[EncodedFasta.Name] + 1),
         parameters.GetProperty("processes").GetProperty("dilution").GetProperty("percent").GetDouble(),
     ];
 }
@@ -54,7 +54,7 @@ public class ChamaeleoEncode() : Job(5, "chamaeleo-encode")
     public S3Output Model { get; } = new("model.pkl");
 
     public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
-        [Math.Log(inputSizes[OriginalData.Name])];
+        [Math.Log(inputSizes[OriginalData.Name] + 1)];
 
     public override string Group(JsonElement parameters) => parameters.GetProperty("scheme").GetString()!;
 }
