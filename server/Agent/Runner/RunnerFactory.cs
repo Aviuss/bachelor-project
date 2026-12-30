@@ -106,7 +106,7 @@ public class RunnerFactory
                 continue;
             }
 
-            reports.Add(new AttemptReport(key.JobId, key.AttemptId, runner.Status, runner.Error?.Message, runner.StartedAt, runner.FinishedAt, runner.OutputResources, runner.PeakMemMb, runner.CpuSeconds, runner.Reason));
+            reports.Add(new AttemptReport(key.JobId, key.AttemptId, runner.Status, runner.Error?.Message, runner.StartedAt, runner.FinishedAt, runner.OutputResources, runner.PeakMemMb, runner.CpuAvg, runner.Reason));
         }
 
         return reports;

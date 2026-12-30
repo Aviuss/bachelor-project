@@ -18,7 +18,7 @@ public abstract class AbstractRunner : IDisposable
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
     public int? PeakMemMb { get; protected set; }
-    public double? CpuSeconds { get; protected set; }
+    public double? CpuAvg { get; protected set; }
 
     protected int JobId { get; }
     protected int AttemptId { get; }

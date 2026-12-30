@@ -85,7 +85,10 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             await statsCancellation.CancelAsync();
             await stats.ContinueWith(_ => { });
             PeakMemMb = _peakMemoryBytes > 0 ? (int)Math.Ceiling(_peakMemoryBytes / 1048576d) : null;
-            CpuSeconds = _cpuNanoseconds > 0 ? _cpuNanoseconds / 1e9 : null;
+
+            var state = (await _client.Containers.InspectContainerAsync(containerId, cancellationToken)).State!;
+            double containerSeconds = (DateTimeOffset.Parse(state.FinishedAt) - DateTimeOffset.Parse(state.StartedAt)).TotalSeconds;
+            CpuAvg = _cpuNanoseconds > 0 && containerSeconds > 0 ? (_cpuNanoseconds / 1e9) / containerSeconds : null;
 
             using var multiplexedStream = await _client.Containers.GetContainerLogsAsync(
                 containerId,
@@ -106,8 +109,7 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
 
             if (waitResponse.StatusCode != 0)
             {
-                var container = await _client.Containers.InspectContainerAsync(containerId, cancellationToken);
-                if (container.State?.OOMKilled == true)
+                if (state.OOMKilled)
                     Reason = FailureReason.Oom;
 
                 throw new InvalidOperationException($"Container exited with code {waitResponse.StatusCode}.");

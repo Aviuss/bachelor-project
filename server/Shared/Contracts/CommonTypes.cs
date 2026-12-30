@@ -78,7 +78,7 @@ public enum FailureReason
 
 public record Assignment(int JobId, int AttemptId, int JobTypeId, string ParamsJson, int TimeoutS, IReadOnlyCollection<Resource> Resources);
 
-public record AttemptReport(int JobId, int AttemptId, RunStatus Status, string? Error, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, IReadOnlyList<Resource> Outputs, int? PeakMemMb = null, double? CpuSeconds = null, FailureReason? FailureReason = null);
+public record AttemptReport(int JobId, int AttemptId, RunStatus Status, string? Error, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, IReadOnlyList<Resource> Outputs, int? PeakMemMb = null, double? CpuAvg = null, FailureReason? FailureReason = null);
 
 public record HeartbeatRequest(IReadOnlyList<AttemptReport> Reports, IReadOnlyList<int>? JobTypeIds = null, bool ShuttingDown = false, long? MaxMemoryMegaBytes = null, double? MaxCpuCores = null);
 

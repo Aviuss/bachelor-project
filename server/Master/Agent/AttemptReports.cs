@@ -176,14 +176,14 @@ public static class AttemptReports
                 started_at = COALESCE(started_at, @StartedAt, CASE WHEN @IsStarted THEN now() END),
                 finished_at = COALESCE(@FinishedAt, CASE WHEN @IsFinal THEN now() END),
                 peak_mem_mb = @PeakMemMb,
-                cpu_seconds = @CpuSeconds
+                cpu_avg = @CpuAvg
             WHERE id = @AttemptId
             """,
             new
             {
                 report.AttemptId,
                 report.PeakMemMb,
-                report.CpuSeconds,
+                report.CpuAvg,
                 Status = report.Status.ToString().ToLowerInvariant(),
                 report.Error,
                 FailureReason = report.FailureReason?.ToString().ToLowerInvariant(),

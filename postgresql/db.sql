@@ -75,7 +75,7 @@ CREATE TABLE job_attempts (
 	machine_id   uuid         REFERENCES machines(id),
 	progress     smallint     CHECK (progress BETWEEN 0 AND 100),
 	peak_mem_mb  int,
-	cpu_seconds  double precision,
+	cpu_avg      double precision,
 	error        text,
 	failure_reason failure_reason,
 	created_at   timestamptz  NOT NULL DEFAULT now(),

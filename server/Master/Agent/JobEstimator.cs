@@ -11,6 +11,7 @@ public static class JobEstimator
     private const double TimeoutFactor = 2;
     private const double MemoryFactor = 1.5;
     private const int MinTimeoutS = 30;
+    private const double MinCpu = 0.1;
 
     private const double StatsGrowth = 4 / 3d;
 
@@ -62,9 +63,9 @@ public static class JobEstimator
 
     private static async Task<bool> RaiseLimitsAfterFailureAsync(NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId)
     {
-        var attempts = (await connection.QueryAsync<(int TimeoutS, int MemMb, string? FailureReason)>(
+        var attempts = (await connection.QueryAsync<(int TimeoutS, int MemMb, decimal Cpu, string? FailureReason)>(
             """
-            SELECT timeout_s, mem_mb, failure_reason::text
+            SELECT timeout_s, mem_mb, cpu, failure_reason::text
             FROM job_attempts
             WHERE job_id = (SELECT job_id FROM job_attempts WHERE id = @attemptId)
             """,
@@ -75,10 +76,11 @@ public static class JobEstimator
 
         int timeoutS = attempts.Max(attempt => attempt.FailureReason == "timeout" ? attempt.TimeoutS * 2 : attempt.TimeoutS);
         int memMb = attempts.Max(attempt => attempt.FailureReason == "oom" ? attempt.MemMb * 2 : attempt.MemMb);
+        decimal cpu = attempts.Max(attempt => attempt.Cpu);
 
         await connection.ExecuteAsync(
-            "UPDATE job_attempts SET timeout_s = @timeoutS, mem_mb = @memMb WHERE id = @attemptId",
-            new { attemptId, timeoutS, memMb }, transaction);
+            "UPDATE job_attempts SET timeout_s = @timeoutS, mem_mb = @memMb, cpu = @cpu WHERE id = @attemptId",
+            new { attemptId, timeoutS, memMb, cpu }, transaction);
 
         return true;
     }
@@ -98,15 +100,16 @@ public static class JobEstimator
         int? limit = dimensions == 0 ? null : K;
         var sameMachine = await NearestAsync(connection, transaction, attemptId, limit, machineId, withMemory: false);
         var time = sameMachine.Count >= K ? sameMachine : await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: false);
-        var memory = await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: true);
+        var memoryAndCpu = await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: true);
 
         await connection.ExecuteAsync(
-            "UPDATE job_attempts SET timeout_s = COALESCE(@TimeoutS, timeout_s), mem_mb = COALESCE(@MemMb, mem_mb) WHERE id = @attemptId",
+            "UPDATE job_attempts SET timeout_s = COALESCE(@TimeoutS, timeout_s), mem_mb = COALESCE(@MemMb, mem_mb), cpu = COALESCE(@Cpu, cpu) WHERE id = @attemptId",
             new
             {
                 attemptId,
                 TimeoutS = time.Count < K ? (int?)null : Math.Max(MinTimeoutS, (int)Math.Ceiling(time.MaxSeconds!.Value * TimeoutFactor)),
-                MemMb = memory.Count < K ? (int?)null : (int)Math.Ceiling(memory.MaxPeakMemMb!.Value * MemoryFactor),
+                MemMb = memoryAndCpu.Count < K ? (int?)null : (int)Math.Ceiling(memoryAndCpu.MaxPeakMemMb!.Value * MemoryFactor),
+                Cpu = memoryAndCpu.Count < K || memoryAndCpu.AvgCpuCores is null ? (double?)null : Math.Max(MinCpu, memoryAndCpu.AvgCpuCores.Value),
             },
             transaction);
     }
@@ -149,13 +152,13 @@ public static class JobEstimator
         }
     }
 
-    private static Task<(int Count, double? MaxSeconds, int? MaxPeakMemMb)> NearestAsync(
+    private static Task<(int Count, double? MaxSeconds, int? MaxPeakMemMb, double? AvgCpuCores)> NearestAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, int? limit, Guid? machineId, bool withMemory) =>
-        connection.QuerySingleAsync<(int Count, double? MaxSeconds, int? MaxPeakMemMb)>(
+        connection.QuerySingleAsync<(int Count, double? MaxSeconds, int? MaxPeakMemMb, double? AvgCpuCores)>(
             """
-            SELECT count(*)::int, max(seconds), max(peak_mem_mb)
+            SELECT count(*)::int, max(seconds), max(peak_mem_mb), avg(cpu_avg)
             FROM (
-                SELECT extract(epoch FROM a.finished_at - a.started_at)::float8 AS seconds, a.peak_mem_mb
+                SELECT extract(epoch FROM a.finished_at - a.started_at)::float8 AS seconds, a.peak_mem_mb, a.cpu_avg
                 FROM job_attempts mine
                 JOIN jobs mj ON mj.id = mine.job_id
                 JOIN jobs j ON j.job_type_id = mj.job_type_id AND j.feature_group = mj.feature_group
