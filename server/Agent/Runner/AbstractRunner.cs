@@ -24,6 +24,7 @@ public abstract class AbstractRunner : IDisposable
     protected int AttemptId { get; }
     protected int JobTypeId { get; }
     protected string ParamsJson { get; }
+    protected int MemMb { get; }
     protected IReadOnlyCollection<Resource> InputResources { get; }
 
     private readonly List<Resource> _outputResources;
@@ -38,6 +39,7 @@ public abstract class AbstractRunner : IDisposable
         AttemptId = assignment.AttemptId;
         JobTypeId = assignment.JobTypeId;
         ParamsJson = assignment.ParamsJson;
+        MemMb = assignment.MemMb;
         Timeout = TimeSpan.FromSeconds(assignment.TimeoutS);
 
         var byDir = assignment.Resources.ToLookup(r => r.Direction);
@@ -47,7 +49,6 @@ public abstract class AbstractRunner : IDisposable
 
     internal string WorkDir { get; set; } = null!;
     internal long MaxMemoryMegaBytes { get; set; }
-    internal double MaxCpuCores { get; set; }
 
     private string JobFolder => Path.Combine(WorkDir, JobId.ToString());
     private string AttemptFolder => Path.Combine(JobFolder, AttemptId.ToString());

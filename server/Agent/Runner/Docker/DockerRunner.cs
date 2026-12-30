@@ -56,6 +56,8 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
         
         Console.WriteLine($"[Docker] Tworzenie kontenera");
 
+        long memoryBytes = Math.Min(MemMb, MaxMemoryMegaBytes) * 1024 * 1024;
+
         var response = await _client.Containers.CreateContainerAsync(new CreateContainerParameters
         {
             Image = _imageName,
@@ -63,7 +65,9 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             Cmd = Cmd!,
             HostConfig = new HostConfig
             {
-                Binds = binds
+                Binds = binds,
+                Memory = memoryBytes,
+                MemorySwap = memoryBytes
             }
         }, cancellationToken);
 

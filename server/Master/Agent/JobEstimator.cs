@@ -11,6 +11,7 @@ public static class JobEstimator
     private const double TimeoutFactor = 2;
     private const double MemoryFactor = 1.5;
     private const int MinTimeoutS = 30;
+    private const int MinMemMb = 64;
     private const double MinCpu = 0.1;
 
     private const double StatsGrowth = 4 / 3d;
@@ -108,7 +109,7 @@ public static class JobEstimator
             {
                 attemptId,
                 TimeoutS = time.Count < K ? (int?)null : Math.Max(MinTimeoutS, (int)Math.Ceiling(time.MaxSeconds!.Value * TimeoutFactor)),
-                MemMb = memoryAndCpu.Count < K ? (int?)null : (int)Math.Ceiling(memoryAndCpu.MaxPeakMemMb!.Value * MemoryFactor),
+                MemMb = memoryAndCpu.Count < K ? (int?)null : Math.Max(MinMemMb, (int)Math.Ceiling(memoryAndCpu.MaxPeakMemMb!.Value * MemoryFactor)),
                 Cpu = memoryAndCpu.Count < K || memoryAndCpu.AvgCpuCores is null ? (double?)null : Math.Max(MinCpu, memoryAndCpu.AvgCpuCores.Value),
             },
             transaction);

@@ -7,7 +7,7 @@ namespace Master.Agent;
 
 internal record ActiveAttemptRow(int AttemptId, string Status);
 
-internal record AttemptRow(int AttemptId, int JobId, int JobTypeId, string ParamsJson, int TimeoutS);
+internal record AttemptRow(int AttemptId, int JobId, int JobTypeId, string ParamsJson, int TimeoutS, int MemMb);
 
 internal record ResourceRow(
     Guid ResourceId, string Direction, string Name, bool IsList, string Location, int? ProducedBy, string? Value);
@@ -64,7 +64,8 @@ public static class AssignmentQueries
                    a.job_id        AS JobId,
                    j.job_type_id   AS JobTypeId,
                    j.params::text  AS ParamsJson,
-                   a.timeout_s     AS TimeoutS
+                   a.timeout_s     AS TimeoutS,
+                   a.mem_mb        AS MemMb
             FROM job_attempts a
             JOIN jobs j ON j.id = a.job_id
             WHERE a.id = @attemptId
@@ -97,7 +98,7 @@ public static class AssignmentQueries
 
         await transaction.CommitAsync();
 
-        return [new Assignment(attempt.JobId, attempt.AttemptId, attempt.JobTypeId, attempt.ParamsJson, attempt.TimeoutS,
+        return [new Assignment(attempt.JobId, attempt.AttemptId, attempt.JobTypeId, attempt.ParamsJson, attempt.TimeoutS, attempt.MemMb,
             resources.Select(ToResource).ToList())];
     }
 
