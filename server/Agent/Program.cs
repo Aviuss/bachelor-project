@@ -25,7 +25,10 @@ public class Program
                             ?? throw new InvalidOperationException($"Unknown job type '{name}'."))
             .ToList();
 
-        var runners = new Runner.RunnerFactory(CreateS3Manager(), Required("AGENT_WORK_DIR"), jobTypeIds, stopping.Token);
+        long maxMemoryMegaBytes = long.Parse(Required("AGENT_MAX_MEMORY_MB"));
+        double maxCpuCores = int.Parse(Required("AGENT_MAX_CPU_PERCENT")) / 100.0 * Environment.ProcessorCount;
+
+        var runners = new Runner.RunnerFactory(CreateS3Manager(), Required("AGENT_WORK_DIR"), jobTypeIds, maxMemoryMegaBytes, maxCpuCores, stopping.Token);
         using var heartbeat = new HeartbeatClient(Required("MASTER_AGENT_URL"), Required("AGENT_TOKEN"), runners);
         await heartbeat.RunAsync(stopping.Token);
 

@@ -46,6 +46,8 @@ public abstract class AbstractRunner : IDisposable
     }
 
     internal string WorkDir { get; set; } = null!;
+    internal long MaxMemoryMegaBytes { get; set; }
+    internal double MaxCpuCores { get; set; }
 
     private string JobFolder => Path.Combine(WorkDir, JobId.ToString());
     private string AttemptFolder => Path.Combine(JobFolder, AttemptId.ToString());

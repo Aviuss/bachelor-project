@@ -18,8 +18,14 @@ public static class HeartbeatService
         await using (var connection = db.CreateConnection())
         {
             await connection.ExecuteAsync(
-                "UPDATE machines SET last_seen_at = now() WHERE id = @machineId",
-                new { machineId });
+                """
+                UPDATE machines
+                SET last_seen_at = now(),
+                    memory_capacity_mb = COALESCE(@MaxMemoryMegaBytes, memory_capacity_mb),
+                    cpu_capacity = COALESCE(@MaxCpuCores, cpu_capacity)
+                WHERE id = @machineId
+                """,
+                new { machineId, request?.MaxMemoryMegaBytes, request?.MaxCpuCores });
         }
 
         var closed = new List<AttemptKey>();

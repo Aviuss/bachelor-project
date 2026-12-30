@@ -80,7 +80,7 @@ public record Assignment(int JobId, int AttemptId, int JobTypeId, string ParamsJ
 
 public record AttemptReport(int JobId, int AttemptId, RunStatus Status, string? Error, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, IReadOnlyList<Resource> Outputs, int? PeakMemMb = null, double? CpuSeconds = null, FailureReason? FailureReason = null);
 
-public record HeartbeatRequest(IReadOnlyList<AttemptReport> Reports, IReadOnlyList<int>? JobTypeIds = null, bool ShuttingDown = false);
+public record HeartbeatRequest(IReadOnlyList<AttemptReport> Reports, IReadOnlyList<int>? JobTypeIds = null, bool ShuttingDown = false, long? MaxMemoryMegaBytes = null, double? MaxCpuCores = null);
 
 public record AttemptKey(int JobId, int AttemptId);
 
