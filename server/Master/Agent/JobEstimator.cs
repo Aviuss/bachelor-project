@@ -100,17 +100,17 @@ public static class JobEstimator
 
         int? limit = dimensions == 0 ? null : K;
         var sameMachine = await NearestAsync(connection, transaction, attemptId, limit, machineId, withMemory: false);
-        var time = sameMachine.Count >= K ? sameMachine : await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: false);
-        var memoryAndCpu = await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: true);
+        var timeAndCpu = sameMachine.Count >= K ? sameMachine : await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: false);
+        var memory = await NearestAsync(connection, transaction, attemptId, limit, null, withMemory: true);
 
         await connection.ExecuteAsync(
             "UPDATE job_attempts SET timeout_s = COALESCE(@TimeoutS, timeout_s), mem_mb = COALESCE(@MemMb, mem_mb), cpu = COALESCE(@Cpu, cpu) WHERE id = @attemptId",
             new
             {
                 attemptId,
-                TimeoutS = time.Count < K ? (int?)null : Math.Max(MinTimeoutS, (int)Math.Ceiling(time.MaxSeconds!.Value * TimeoutFactor)),
-                MemMb = memoryAndCpu.Count < K ? (int?)null : Math.Max(MinMemMb, (int)Math.Ceiling(memoryAndCpu.MaxPeakMemMb!.Value * MemoryFactor)),
-                Cpu = memoryAndCpu.Count < K || memoryAndCpu.AvgCpuCores is null ? (double?)null : Math.Max(MinCpu, memoryAndCpu.AvgCpuCores.Value),
+                TimeoutS = timeAndCpu.Count < K ? (int?)null : Math.Max(MinTimeoutS, (int)Math.Ceiling(timeAndCpu.MaxSeconds!.Value * TimeoutFactor)),
+                MemMb = memory.Count < K ? (int?)null : Math.Max(MinMemMb, (int)Math.Ceiling(memory.MaxPeakMemMb!.Value * MemoryFactor)),
+                Cpu = timeAndCpu.Count < K || timeAndCpu.AvgCpuCores is null ? (double?)null : Math.Max(MinCpu, timeAndCpu.AvgCpuCores.Value),
             },
             transaction);
     }
