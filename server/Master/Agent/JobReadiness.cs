@@ -12,12 +12,10 @@ public static class JobReadiness
         {
             await JobAttemptsLock.AcquireAsync(connection, transaction, jobId);
 
-            var estimate = await JobEstimator.EstimateAsync(connection, transaction, jobId);
-
             int created = await connection.ExecuteAsync(
                 """
-                INSERT INTO job_attempts (job_id, status, mem_mb, cpu, timeout_s)
-                SELECT job.id, 'ready'::attempt_status, @MemMb, @Cpu, @TimeoutS
+                INSERT INTO job_attempts (job_id, status)
+                SELECT job.id, 'ready'::attempt_status
                 FROM jobs AS job
                 WHERE job.id = @jobId
                   AND job.id NOT IN (SELECT job_id FROM job_attempts WHERE status <> 'failed')
@@ -28,7 +26,7 @@ public static class JobReadiness
                       JOIN resources AS resource ON resource.id = link.resource_id
                       WHERE link.job_id = job.id);
                 """,
-                new { jobId, estimate.MemMb, estimate.Cpu, estimate.TimeoutS, MaxAttempts },
+                new { jobId, MaxAttempts },
                 transaction);
 
             if (created == 1)

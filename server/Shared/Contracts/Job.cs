@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Shared.Contracts;
 
-public record JobEstimate(int MemMb, decimal Cpu, int TimeoutS);
+public record JobEstimate(int MemMb, decimal Cpu, int TimeS);
 
 public abstract class Port(string name, ResourceLocation location)
 {
@@ -54,8 +54,6 @@ public abstract class Job(int typeId, string typeName)
     public IEnumerable<Port> Ports => GetType().GetProperties()
         .Where(property => property.PropertyType.IsAssignableTo(typeof(Port)))
         .Select(property => (Port)property.GetValue(this)!);
-
-    public virtual JobEstimate Estimate(JsonElement parameters) => new(MemMb: 1024, Cpu: 1.0m, TimeoutS: 600);
 
     public virtual double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) => [];
 

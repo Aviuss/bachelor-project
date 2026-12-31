@@ -69,9 +69,9 @@ CREATE TABLE job_attempts (
 	id           int          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 	job_id       int          NOT NULL REFERENCES jobs(id),
 	status       attempt_status NOT NULL DEFAULT 'ready',
-	mem_mb       int          NOT NULL CHECK (mem_mb > 0),
-	cpu          numeric(5,2) NOT NULL CHECK (cpu > 0),
-	timeout_s    int          NOT NULL CHECK (timeout_s > 0),
+	mem_mb       int          CHECK (mem_mb > 0),
+	cpu          numeric(5,2) CHECK (cpu > 0),
+	timeout_s    int          CHECK (timeout_s > 0),
 	machine_id   uuid         REFERENCES machines(id),
 	progress     smallint     CHECK (progress BETWEEN 0 AND 100),
 	peak_mem_mb  int,
@@ -83,7 +83,8 @@ CREATE TABLE job_attempts (
 	started_at   timestamptz,
 	finished_at  timestamptz,
 	CHECK (status IN ('ready','cancelled')
-		OR (machine_id IS NOT NULL AND assigned_at IS NOT NULL))
+		OR (machine_id IS NOT NULL AND assigned_at IS NOT NULL
+			AND mem_mb IS NOT NULL AND cpu IS NOT NULL AND timeout_s IS NOT NULL))
 );
 
 CREATE TABLE resources (
