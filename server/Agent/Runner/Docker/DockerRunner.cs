@@ -10,6 +10,7 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
 {
     private ulong _peakMemoryBytes;
     private ulong _cpuNanoseconds;
+    private DateTime _lastSampleAt;
 
     protected string? ContainerInputDir { get; set; } = null;
     protected string? ContainerOutputDir { get; set; } = null;
@@ -91,8 +92,8 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             PeakMemMb = _peakMemoryBytes > 0 ? (int)Math.Ceiling(_peakMemoryBytes / 1048576d) : null;
 
             var state = (await _client.Containers.InspectContainerAsync(containerId, cancellationToken)).State!;
-            double containerSeconds = (DateTimeOffset.Parse(state.FinishedAt) - DateTimeOffset.Parse(state.StartedAt)).TotalSeconds;
-            CpuAvg = _cpuNanoseconds > 0 && containerSeconds > 0 ? (_cpuNanoseconds / 1e9) / containerSeconds : null;
+            double sampledSeconds = (_lastSampleAt.ToUniversalTime() - DateTimeOffset.Parse(state.StartedAt).UtcDateTime).TotalSeconds;
+            CpuAvg = _cpuNanoseconds > 0 && sampledSeconds > 0 ? (_cpuNanoseconds / 1e9) / sampledSeconds : null;
 
             using var multiplexedStream = await _client.Containers.GetContainerLogsAsync(
                 containerId,
@@ -133,7 +134,12 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             memory -= Math.Min(memory, inactiveFile);
 
         _peakMemoryBytes = Math.Max(_peakMemoryBytes, memory);
-        _cpuNanoseconds = Math.Max(_cpuNanoseconds, stats.CPUStats?.CPUUsage?.TotalUsage ?? 0);
+
+        if (stats.CPUStats?.CPUUsage?.TotalUsage >= _cpuNanoseconds)
+        {
+            _cpuNanoseconds = stats.CPUStats.CPUUsage.TotalUsage;
+            _lastSampleAt = stats.Read;
+        }
     }
 
     protected override void Dispose(bool disposing)
