@@ -24,7 +24,7 @@ public class JobManager
     public IReadOnlyList<int> JobTypeIds { get; }
     public long MaxMemoryMegaBytes { get; }
 
-    private sealed record Run(Assignment Assignment, long BatchNo, AbstractRunner? Runner, Task? Execution, string? RejectedError);
+    public sealed record Run(Assignment Assignment, long BatchNo, AbstractRunner? Runner, Task? Execution, string? RejectedError);
 
     private readonly S3manager _s3;
     private readonly string _workDir;
@@ -32,6 +32,7 @@ public class JobManager
     private readonly ConcurrentDictionary<(int JobId, int AttemptId), Run> _runs = new();
     private CancellationTokenSource _changed = new();
     private long _batchNo;
+    private readonly Lock _startLock = new();
 
     public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
@@ -54,20 +55,35 @@ public class JobManager
     public void Receive(IReadOnlyList<Assignment> assignments)
     {
         var newAssignments = assignments.Where(assignment => !_runs.ContainsKey((assignment.JobId, assignment.AttemptId))).ToList();
-        if (newAssignments.Count == 0)
-            return;
+        if (newAssignments.Count > 0)
+            _batchNo++;
 
-        _batchNo++;
         foreach (var assignment in newAssignments)
         {
             Console.WriteLine($"[Runner] Batch {_batchNo}: attempt {assignment.AttemptId} of job {assignment.JobId} (type {assignment.JobTypeId}), {assignment.Resources.Count} resources");
 
-            var key = (assignment.JobId, assignment.AttemptId);
-            var run = CreateRun(assignment);
-            _runs[key] = run;
+            _runs[(assignment.JobId, assignment.AttemptId)] = CreateRun(assignment);
+        }
 
-            if (run.Runner is not null)
-                _ = RunAsync(key, run.Runner);
+        StartJobsThatFit();
+    }
+
+    private void StartJobsThatFit()
+    {
+        lock (_startLock)
+        {
+            while (!_stopping.IsCancellationRequested)
+            {
+                var waiting = _runs.Values.Where(run => run.Runner?.Status == RunStatus.Assigned).ToList();
+                var running = _runs.Values.Where(run => run.Runner?.Status == RunStatus.Running).ToList();
+
+                var next = LocalScheduler.PickNext(waiting, running, MaxMemoryMegaBytes, Environment.ProcessorCount);
+                if (next is null)
+                    return;
+
+                Console.WriteLine($"[Runner] Starting attempt {next.Assignment.AttemptId} from batch {next.BatchNo}.");
+                _ = RunAsync((next.Assignment.JobId, next.Assignment.AttemptId), next.Runner!);
+            }
         }
     }
 
@@ -101,6 +117,7 @@ public class JobManager
             }
             finally
             {
+                StartJobsThatFit();
                 Interlocked.Exchange(ref _changed, new CancellationTokenSource()).Cancel();
             }
         }
@@ -129,13 +146,12 @@ public class JobManager
     {
         foreach (var (key, run) in _runs)
         {
-            if (run.Runner is null)
+            if (run.Runner is null || run.Execution is null)
                 continue;
 
             try
             {
-                if (run.Execution is not null)
-                    await run.Execution;
+                await run.Execution;
                 run.Runner.Cleanup();
             }
             catch (Exception e)
@@ -147,14 +163,23 @@ public class JobManager
 
     public async Task CloseAsync((int JobId, int AttemptId) key)
     {
-        if (!_runs.TryRemove(key, out var run) || run.Runner is null)
+        Run? run;
+        lock (_startLock)
+            _runs.TryRemove(key, out run);
+
+        if (run?.Runner is null)
             return;
+
+        if (run.Execution is null)
+        {
+            run.Runner.Dispose();
+            return;
+        }
 
         try
         {
             run.Runner.Cancel();
-            if (run.Execution is not null)
-                await run.Execution;
+            await run.Execution;
             run.Runner.Cleanup();
         }
         catch (Exception e)
