@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Dapper;
 using Npgsql;
 using Shared;
@@ -40,10 +41,9 @@ public static class HeartbeatService
             return new HeartbeatResponse([], []);
 
         var jobTypeIds = request?.JobTypeIds ?? [];
+        var waited = Stopwatch.StartNew();
         bool added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
-        for (var waited = TimeSpan.Zero;
-             !added && closed.Count == 0 && waited < LongPollTimeout;
-             waited += LongPollCheckInterval)
+        while (!added && closed.Count == 0 && waited.Elapsed < LongPollTimeout)
         {
             await Task.Delay(LongPollCheckInterval, http.RequestAborted);
             added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
