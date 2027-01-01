@@ -26,6 +26,8 @@ public class ChamaeleoPipeline : AbstractPipeline
                 EncodedFasta = { From = encode.EncodedFasta },
             });
 
+            runs[i].Combination["error_correction"] = JsonSerializer.SerializeToNode(encodeParams.GetProperty("error_correction"));
+
             Add($"decode-{i}", new ChamaeleoDecode
             {
                 Params = JsonSerializer.SerializeToElement(runs[i].Combination),

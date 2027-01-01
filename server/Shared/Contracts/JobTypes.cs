@@ -19,6 +19,11 @@ public class DnaAeonEncode() : Job(1, "dna-aeon-encode")
     public S3Input D { get; } = new("D");
     public S3Output EncodedFasta { get; } = new("encoded.fasta");
     public S3Output EncodedIni { get; } = new("encoded.ini");
+
+    public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+    [
+        Math.Log(inputSizes[D.Name] + 1)
+    ];
 }
 
 public class DnaAeonDecode() : Job(2, "dna-aeon-decode")
@@ -27,6 +32,11 @@ public class DnaAeonDecode() : Job(2, "dna-aeon-decode")
     public S3Input EncodedFasta { get; } = new("encoded.fasta");
     public S3Input EncodedIni { get; } = new("encoded.ini");
     public DbOutput Result { get; } = new("result");
+
+    public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+    [
+        Math.Log(inputSizes[EncodedFasta.Name] + 1),
+    ];
 }
 
 public class Dt4dds() : Job(3, "dt4dds")
@@ -36,9 +46,9 @@ public class Dt4dds() : Job(3, "dt4dds")
     public S3Output Stats { get; } = new("stats.json");
 
     public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+
     [
         Math.Log(inputSizes[EncodedFasta.Name] + 1),
-        parameters.GetProperty("processes").GetProperty("dilution").GetProperty("percent").GetDouble(),
     ];
 }
 
@@ -56,7 +66,13 @@ public class ChamaeleoEncode() : Job(5, "chamaeleo-encode")
     public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
         [Math.Log(inputSizes[OriginalData.Name] + 1)];
 
-    public override string Group(JsonElement parameters) => parameters.GetProperty("scheme").GetString()!;
+    public override string Group(JsonElement parameters) =>
+        $"{parameters.GetProperty("scheme").GetString()}-{ErrorCorrectionName(parameters)}";
+
+    public static string ErrorCorrectionName(JsonElement parameters) =>
+        parameters.TryGetProperty("error_correction", out var correction) && correction.ValueKind == JsonValueKind.Object
+            ? correction.GetProperty("name").GetString()!
+            : "none";
 }
 
 public class ChamaeleoDecode() : Job(6, "chamaeleo-decode")
@@ -65,6 +81,14 @@ public class ChamaeleoDecode() : Job(6, "chamaeleo-decode")
     public S3Input EncodedFasta { get; } = new("encoded.fasta");
     public S3Input Model { get; } = new("model.pkl");
     public DbOutput Result { get; } = new("result");
+
+    public override double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) =>
+    [
+        Math.Log(inputSizes[EncodedFasta.Name] + 1),
+    ];
+
+    public override string Group(JsonElement parameters) =>
+        $"{parameters.GetProperty("codec").GetString()}-{ChamaeleoEncode.ErrorCorrectionName(parameters)}";
 }
 
 public static class JobTypes
