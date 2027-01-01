@@ -24,13 +24,14 @@ public class RunnerFactory
     public IReadOnlyList<int> JobTypeIds { get; }
     public long MaxMemoryMegaBytes { get; }
 
-    private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);
+    private sealed record Run(Assignment Assignment, long BatchNo, AbstractRunner? Runner, Task? Execution, string? RejectedError);
 
     private readonly S3manager _s3;
     private readonly string _workDir;
     private readonly CancellationToken _stopping;
     private readonly ConcurrentDictionary<(int JobId, int AttemptId), Run> _runs = new();
     private CancellationTokenSource _changed = new();
+    private long _batchNo;
 
     public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
@@ -50,35 +51,50 @@ public class RunnerFactory
         _stopping = stopping;
     }
 
-    public async Task RunAsync(Assignment assignment)
+    public void Receive(IReadOnlyList<Assignment> assignments)
     {
-        var key = (assignment.JobId, assignment.AttemptId);
-        if (_runs.ContainsKey(key))
+        var newAssignments = assignments.Where(assignment => !_runs.ContainsKey((assignment.JobId, assignment.AttemptId))).ToList();
+        if (newAssignments.Count == 0)
             return;
 
-        if (!RunnerDefinitions.TryGetValue(assignment.JobTypeId, out var create))
+        _batchNo++;
+        foreach (var assignment in newAssignments)
         {
-            _runs.TryAdd(key, new Run(null, null, $"Not found jobTypeId {assignment.JobTypeId}"));
-            return;
-        }
+            Console.WriteLine($"[Runner] Batch {_batchNo}: attempt {assignment.AttemptId} of job {assignment.JobId} (type {assignment.JobTypeId}), {assignment.Resources.Count} resources");
 
-        AbstractRunner runner;
+            var key = (assignment.JobId, assignment.AttemptId);
+            var run = CreateRun(assignment);
+            _runs[key] = run;
+
+            if (run.Runner is not null)
+                _ = RunAsync(key, run.Runner);
+        }
+    }
+
+    private Run CreateRun(Assignment assignment)
+    {
+        if (!RunnerDefinitions.TryGetValue(assignment.JobTypeId, out var create))
+            return new Run(assignment, _batchNo, null, null, $"Not found jobTypeId {assignment.JobTypeId}");
+
         try
         {
-            runner = create(assignment);
+            var runner = create(assignment);
             runner.WorkDir = _workDir;
             runner.MaxMemoryMegaBytes = MaxMemoryMegaBytes;
+            return new Run(assignment, _batchNo, runner, null, null);
         }
         catch (Exception ex)
         {
-            _runs.TryAdd(key, new Run(null, null, ex.Message));
-            return;
+            return new Run(assignment, _batchNo, null, null, ex.Message);
         }
+    }
 
+    private async Task RunAsync((int JobId, int AttemptId) key, AbstractRunner runner)
+    {
         using (runner)
         {
             var execution = runner.ExecuteAsync(_s3, _stopping);
-            _runs[key] = new Run(runner, execution, null);
+            _runs[key] = _runs[key] with { Execution = execution };
             try
             {
                 await execution;

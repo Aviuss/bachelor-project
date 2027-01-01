@@ -90,12 +90,7 @@ class HeartbeatClient : IDisposable
             Console.WriteLine($"[Heartbeat] Attempt {closed.AttemptId} of job {closed.JobId} closed.");
         }
 
-        foreach (var assignment in heartbeat.Assignments)
-        {
-            Console.WriteLine(
-                $"[Heartbeat] Attempt {assignment.AttemptId} of job {assignment.JobId} (type {assignment.JobTypeId}), {assignment.Resources.Count} resources");
-            _ = _runners.RunAsync(assignment);
-        }
+        _runners.Receive(heartbeat.Assignments);
 
         return TimeSpan.Zero;
     }
