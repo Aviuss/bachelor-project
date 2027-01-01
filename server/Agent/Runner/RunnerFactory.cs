@@ -23,7 +23,6 @@ public class RunnerFactory
 
     public IReadOnlyList<int> JobTypeIds { get; }
     public long MaxMemoryMegaBytes { get; }
-    public double MaxCpuCores { get; }
 
     private sealed record Run(AbstractRunner? Runner, Task? Execution, string? RejectedError);
 
@@ -35,7 +34,7 @@ public class RunnerFactory
 
     public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
-    public RunnerFactory(S3manager s3, string workDir, IReadOnlyList<int> jobTypeIds, long maxMemoryMegaBytes, double maxCpuCores, CancellationToken stopping)
+    public RunnerFactory(S3manager s3, string workDir, IReadOnlyList<int> jobTypeIds, long maxMemoryMegaBytes, CancellationToken stopping)
     {
         var missing = JobTypes.All.Where(type => !RunnerDefinitions.ContainsKey(type.TypeId)).Select(type => type.TypeName).ToList();
         if (missing.Count > 0)
@@ -48,7 +47,6 @@ public class RunnerFactory
         _s3 = s3;
         _workDir = workDir;
         MaxMemoryMegaBytes = maxMemoryMegaBytes;
-        MaxCpuCores = maxCpuCores;
         _stopping = stopping;
     }
 

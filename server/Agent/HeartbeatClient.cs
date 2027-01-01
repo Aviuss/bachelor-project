@@ -67,7 +67,7 @@ class HeartbeatClient : IDisposable
         try
         {
             var request = new HeartbeatRequest(_runners.GetReports(), _runners.JobTypeIds,
-                MaxMemoryMegaBytes: _runners.MaxMemoryMegaBytes, MaxCpuCores: _runners.MaxCpuCores);
+                MaxMemoryMegaBytes: _runners.MaxMemoryMegaBytes, MaxCpuCores: Environment.ProcessorCount);
             using var response = await _client.PostAsJsonAsync("/agent/v1/heartbeat", request, requestToken.Token);
             response.EnsureSuccessStatusCode();
 
