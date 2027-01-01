@@ -2,7 +2,7 @@ using System.Text.Json;
 
 namespace Shared.Contracts;
 
-public record JobEstimate(int MemMb, decimal Cpu, int TimeS);
+public record JobEstimate(int MemMb, decimal? Cpu, int TimeS);
 
 public abstract class Port(string name, ResourceLocation location)
 {

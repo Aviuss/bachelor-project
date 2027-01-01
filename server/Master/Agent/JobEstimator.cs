@@ -90,7 +90,7 @@ public static class JobEstimator
         if (estimate.MemMb <= maxMachineMemMb)
             memLimitMb = Math.Min(memLimitMb, maxMachineMemMb);
 
-        decimal cpuLimit = Math.Max(MinLimitCpu, estimate.Cpu);
+        decimal cpuLimit = Math.Clamp(estimate.Cpu ?? maxMachineCpu, MinLimitCpu, maxMachineCpu);
         int timeoutS = Math.Max(MinLimitS, estimate.TimeS * TimeoutFactor);
         var limits = new JobEstimate(memLimitMb, cpuLimit, timeoutS);
 
@@ -120,13 +120,13 @@ public static class JobEstimator
         int? limit = dimensions == 0 ? null : K;
         var sameMachine = await NearestAsync(connection, transaction, attemptId, limit, machineId);
         var allMachines = await NearestAsync(connection, transaction, attemptId, limit, null);
-        var timeAndCpu = sameMachine.Count >= K ? sameMachine : allMachines;
 
-        if (allMachines.Count < K || allMachines.MaxPeakMemMb is null || timeAndCpu.AvgCpuCores is null)
+        if (allMachines.Count < K || allMachines.MaxPeakMemMb is null)
             return null;
 
-        int timeS = (int)Math.Ceiling(timeAndCpu.MaxSeconds!.Value);
-        decimal cpu = (decimal)timeAndCpu.AvgCpuCores.Value;
+        bool knowsMachine = sameMachine.Count >= K;
+        int timeS = (int)Math.Ceiling((knowsMachine ? sameMachine : allMachines).MaxSeconds!.Value);
+        decimal? cpu = knowsMachine ? (decimal?)sameMachine.AvgCpuCores : null;
 
         return new JobEstimate(allMachines.MaxPeakMemMb.Value, cpu, timeS);
     }
