@@ -8,7 +8,7 @@ namespace Master.Agent;
 public static class JobEstimator
 {
     private const int K = 5;
-    private const int TimeoutFactor = 2;
+    private const int TimeoutFactor = 3;
     private const double MemoryFactor = 1.5;
     private const int DefaultTimeS = 300;
     private const int MinLimitS = 30;
