@@ -40,9 +40,9 @@ public static class HeartbeatService
             return new HeartbeatResponse([], []);
 
         var jobTypeIds = request?.JobTypeIds ?? [];
-        int added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
+        bool added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
         for (var waited = TimeSpan.Zero;
-             added == 0 && closed.Count == 0 && waited < LongPollTimeout;
+             !added && closed.Count == 0 && waited < LongPollTimeout;
              waited += LongPollCheckInterval)
         {
             await Task.Delay(LongPollCheckInterval, http.RequestAborted);

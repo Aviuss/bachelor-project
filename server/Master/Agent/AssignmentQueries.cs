@@ -17,7 +17,7 @@ public static class AssignmentQueries
     private const int QueueTargetS = 180;
     private const int RefillBelowS = 120;
 
-    public static async Task<int> FillQueueAsync(NpgsqlDataSource db, Guid machineId, IReadOnlyList<int> jobTypeIds)
+    public static async Task<bool> FillQueueAsync(NpgsqlDataSource db, Guid machineId, IReadOnlyList<int> jobTypeIds)
     {
         await using var connection = await db.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
@@ -51,9 +51,9 @@ public static class AssignmentQueries
             work += Work(attempt.TimeLeftS, attempt.MemMb, attempt.Cpu);
 
         if (work >= RefillBelowS)
-            return 0;
+            return false;
 
-        int added = 0;
+        bool added = false;
         int lastId = 0;
         while (work < QueueTargetS)
         {
@@ -102,7 +102,7 @@ public static class AssignmentQueries
                 }, transaction);
 
             work += Work(expected?.TimeS ?? limits.TimeS, limits.MemMb, limits.Cpu!.Value);
-            added++;
+            added = true;
         }
 
         await transaction.CommitAsync();
