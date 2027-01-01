@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using Dapper;
 using Npgsql;
 using Shared;
@@ -18,8 +19,14 @@ public static class HeartbeatService
         await using (var connection = db.CreateConnection())
         {
             await connection.ExecuteAsync(
-                "UPDATE machines SET last_seen_at = now() WHERE id = @machineId",
-                new { machineId });
+                """
+                UPDATE machines
+                SET last_seen_at = now(),
+                    memory_capacity_mb = COALESCE(@MaxMemoryMegaBytes, memory_capacity_mb),
+                    cpu_capacity = COALESCE(@MaxCpuCores, cpu_capacity)
+                WHERE id = @machineId
+                """,
+                new { machineId, request?.MaxMemoryMegaBytes, request?.MaxCpuCores });
         }
 
         var closed = new List<AttemptKey>();
@@ -34,15 +41,14 @@ public static class HeartbeatService
             return new HeartbeatResponse([], []);
 
         var jobTypeIds = request?.JobTypeIds ?? [];
-        var assignments = await AssignmentQueries.FindAsync(db, machineId, jobTypeIds);
-        for (var waited = TimeSpan.Zero;
-             assignments.Count == 0 && closed.Count == 0 && waited < LongPollTimeout;
-             waited += LongPollCheckInterval)
+        var waited = Stopwatch.StartNew();
+        bool added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
+        while (!added && closed.Count == 0 && waited.Elapsed < LongPollTimeout)
         {
             await Task.Delay(LongPollCheckInterval, http.RequestAborted);
-            assignments = await AssignmentQueries.FindAsync(db, machineId, jobTypeIds);
+            added = await AssignmentQueries.FillQueueAsync(db, machineId, jobTypeIds);
         }
 
-        return new HeartbeatResponse(assignments, closed);
+        return new HeartbeatResponse(await AssignmentQueries.GetAssignedAsync(db, machineId), closed);
     }
 }

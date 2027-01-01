@@ -18,8 +18,15 @@ public class Program
             return;
         }
 
+        if (args is ["recompute-features"])
+        {
+            var config = WebApplication.CreateBuilder(args).Configuration;
+            await RecomputeFeaturesCommand.RunAsync(BuildPostgresConnectionString(config));
+            return;
+        }
+
         var agentApp = BuildApi(args, "AGENT_API_PORT", 5081,
-            services => services.AddHostedService<JobTimeoutService>());
+            services => services.AddHostedService<JobTimeoutService>().AddHostedService<FeatureStatsService>());
         agentApp.MapAgentApi();
 
         var publicApp = BuildApi(args, "PUBLIC_API_PORT", 5080);

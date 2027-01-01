@@ -14,13 +14,17 @@ public abstract class AbstractRunner : IDisposable
 
     public void Cancel() => _cancellation.Cancel();
     public Exception? Error { get; private set; }
+    public FailureReason? Reason { get; protected set; }
     public DateTimeOffset? StartedAt { get; private set; }
     public DateTimeOffset? FinishedAt { get; private set; }
+    public int? PeakMemMb { get; protected set; }
+    public double? CpuAvg { get; protected set; }
 
     protected int JobId { get; }
     protected int AttemptId { get; }
     protected int JobTypeId { get; }
     protected string ParamsJson { get; }
+    protected int MemMb { get; }
     protected IReadOnlyCollection<Resource> InputResources { get; }
 
     private readonly List<Resource> _outputResources;
@@ -35,7 +39,8 @@ public abstract class AbstractRunner : IDisposable
         AttemptId = assignment.AttemptId;
         JobTypeId = assignment.JobTypeId;
         ParamsJson = assignment.ParamsJson;
-        Timeout = TimeSpan.FromSeconds(assignment.TimeoutS);
+        MemMb = assignment.LimitMemMb;
+        Timeout = TimeSpan.FromSeconds(assignment.LimitS);
 
         var byDir = assignment.Resources.ToLookup(r => r.Direction);
         InputResources = byDir[ResourceDirection.Input].ToList();
@@ -43,6 +48,7 @@ public abstract class AbstractRunner : IDisposable
     }
 
     internal string WorkDir { get; set; } = null!;
+    internal long MaxMemoryMegaBytes { get; set; }
 
     private string JobFolder => Path.Combine(WorkDir, JobId.ToString());
     private string AttemptFolder => Path.Combine(JobFolder, AttemptId.ToString());
@@ -215,16 +221,19 @@ public abstract class AbstractRunner : IDisposable
         catch (OperationCanceledException) when (stoppingToken.IsCancellationRequested)
         {
             error = new OperationCanceledException("Agent shut down.");
+            Reason = FailureReason.Shutdown;
             Console.WriteLine($"[Runner] Próba {AttemptId} przerwana przez wyłączenie agenta.");
         }
         catch (OperationCanceledException) when (timeout.IsCancellationRequested)
         {
             error = new TimeoutException($"Attempt exceeded the time limit of {Timeout.TotalMinutes} minutes.");
+            Reason = FailureReason.Timeout;
             Console.WriteLine($"[Runner] Próba {AttemptId} przekroczyła limit czasu ({Timeout.TotalMinutes} min).");
         }
         catch (Exception ex)
         {
             error = ex;
+            Reason ??= FailureReason.Error;
             Console.WriteLine($"[Runner] Próba {AttemptId} nie powiodła się: {ex.Message}");
         }
         finally

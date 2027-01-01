@@ -67,11 +67,21 @@ public enum RunStatus
     Cancelled
 }
 
-public record Assignment(int JobId, int AttemptId, int JobTypeId, string ParamsJson, int TimeoutS, IReadOnlyCollection<Resource> Resources);
+[JsonConverter(typeof(JsonStringEnumConverter<FailureReason>))]
+public enum FailureReason
+{
+    Timeout,
+    Oom,
+    Error,
+    Shutdown,
+    Crash
+}
 
-public record AttemptReport(int JobId, int AttemptId, RunStatus Status, string? Error, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, IReadOnlyList<Resource> Outputs);
+public record Assignment(int JobId, int AttemptId, int JobTypeId, string ParamsJson, int LimitS, int LimitMemMb, decimal LimitCpu, IReadOnlyCollection<Resource> Resources);
 
-public record HeartbeatRequest(IReadOnlyList<AttemptReport> Reports, IReadOnlyList<int>? JobTypeIds = null, bool ShuttingDown = false);
+public record AttemptReport(int JobId, int AttemptId, RunStatus Status, string? Error, DateTimeOffset? StartedAt, DateTimeOffset? FinishedAt, IReadOnlyList<Resource> Outputs, int? PeakMemMb = null, double? CpuAvg = null, FailureReason? FailureReason = null);
+
+public record HeartbeatRequest(IReadOnlyList<AttemptReport> Reports, IReadOnlyList<int>? JobTypeIds = null, bool ShuttingDown = false, long? MaxMemoryMegaBytes = null, double? MaxCpuCores = null);
 
 public record AttemptKey(int JobId, int AttemptId);
 

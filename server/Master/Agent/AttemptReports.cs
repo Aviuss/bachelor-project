@@ -129,7 +129,7 @@ public static class AttemptReports
     {
         if (!await ClaimOutputsAsync(connection, transaction, s3, report))
         {
-            var failed = report with { Status = RunStatus.Failed, Error = "reported outputs are missing in S3" };
+            var failed = report with { Status = RunStatus.Failed, Error = "reported outputs are missing in S3", FailureReason = FailureReason.Error };
             await SaveCurrentReportStatus(connection, transaction, failed);
             await JobReadiness.UpdateAsync(connection, transaction, [report.JobId]);
             s3Tasks.AddRange(DeleteOutputs(s3, report));
@@ -172,15 +172,21 @@ public static class AttemptReports
             UPDATE job_attempts
             SET status = @Status::attempt_status,
                 error = @Error,
+                failure_reason = @FailureReason::failure_reason,
                 started_at = COALESCE(started_at, @StartedAt, CASE WHEN @IsStarted THEN now() END),
-                finished_at = COALESCE(@FinishedAt, CASE WHEN @IsFinal THEN now() END)
+                finished_at = COALESCE(@FinishedAt, CASE WHEN @IsFinal THEN now() END),
+                peak_mem_mb = @PeakMemMb,
+                cpu_avg = @CpuAvg
             WHERE id = @AttemptId
             """,
             new
             {
                 report.AttemptId,
+                report.PeakMemMb,
+                report.CpuAvg,
                 Status = report.Status.ToString().ToLowerInvariant(),
                 report.Error,
+                FailureReason = report.FailureReason?.ToString().ToLowerInvariant(),
                 StartedAt = report.StartedAt?.ToUniversalTime(),
                 FinishedAt = report.FinishedAt?.ToUniversalTime(),
                 IsStarted = report.Status is not (RunStatus.Ready or RunStatus.Assigned),
@@ -206,21 +212,22 @@ public static class AttemptReports
     private static async Task<bool> ClaimOutputsAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, S3manager s3, AttemptReport report)
     {
-        bool[] exist = await Task.WhenAll(report.Outputs
+        var sizes = (await Task.WhenAll(report.Outputs
             .OfType<S3Resource>()
-            .Select(s3Output => s3.ResourceExists(s3Output.GetKey(report.AttemptId))));
+            .Select(async s3Output => (s3Output.ResourceId, Size: await s3.ResourceSize(s3Output.GetKey(report.AttemptId))))))
+            .ToDictionary(output => output.ResourceId, output => output.Size);
 
-        if (exist.Contains(false))
+        if (sizes.ContainsValue(null))
             return false;
 
         foreach (var output in report.Outputs)
         {
             int claimed = await connection.ExecuteAsync(
                 """
-                UPDATE resources SET produced_by = @AttemptId, status = 'available'
+                UPDATE resources SET produced_by = @AttemptId, status = 'available', size_bytes = @Size
                 WHERE id = @ResourceId AND producer_job_id = @JobId AND status = 'pending'
                 """,
-                new { report.AttemptId, output.ResourceId, report.JobId }, transaction);
+                new { report.AttemptId, output.ResourceId, report.JobId, Size = sizes.GetValueOrDefault(output.ResourceId) }, transaction);
 
             if (claimed == 1 && output is DbResource dbOutput)
             {

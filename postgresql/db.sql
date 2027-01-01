@@ -1,3 +1,5 @@
+CREATE EXTENSION vector;
+
 CREATE TYPE attempt_status AS ENUM (
     'ready',
 	'assigned',
@@ -6,6 +8,7 @@ CREATE TYPE attempt_status AS ENUM (
 	'failed',
 	'cancelled'
 );
+CREATE TYPE failure_reason    AS ENUM ('timeout','oom','error','shutdown','crash');
 CREATE TYPE resource_status   AS ENUM ('pending','available','failed','deleted');
 CREATE TYPE io_direction      AS ENUM ('in','out');
 CREATE TYPE resource_location AS ENUM ('s3', 'db');
@@ -16,8 +19,11 @@ CREATE TABLE pipeline_types (
 );
 
 CREATE TABLE job_types (
-	id   int  PRIMARY KEY,
-	name text NOT NULL UNIQUE
+	id                int                PRIMARY KEY,
+	name              text               NOT NULL UNIQUE,
+	feature_means     double precision[],
+	feature_stds      double precision[],
+	feature_row_count int                NOT NULL DEFAULT 0
 );
 
 CREATE TABLE job_type_io (
@@ -53,6 +59,9 @@ CREATE TABLE jobs (
 	name        text  NOT NULL,
 	job_type_id int   NOT NULL REFERENCES job_types(id),
 	params      jsonb NOT NULL,
+	features      double precision[],
+	feature_group text,
+	normalized_features vector,
 	UNIQUE (request_id, name)
 );
 
@@ -60,20 +69,25 @@ CREATE TABLE job_attempts (
 	id           int          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 	job_id       int          NOT NULL REFERENCES jobs(id),
 	status       attempt_status NOT NULL DEFAULT 'ready',
-	mem_mb       int          NOT NULL CHECK (mem_mb > 0),
-	cpu          numeric(5,2) NOT NULL CHECK (cpu > 0),
-	timeout_s    int          NOT NULL CHECK (timeout_s > 0),
+	expected_s      int,
+	expected_mem_mb int,
+	expected_cpu    numeric(5,2),
+	limit_s         int          CHECK (limit_s > 0),
+	limit_mem_mb    int          CHECK (limit_mem_mb > 0),
+	limit_cpu       numeric(5,2) CHECK (limit_cpu > 0),
 	machine_id   uuid         REFERENCES machines(id),
 	progress     smallint     CHECK (progress BETWEEN 0 AND 100),
 	peak_mem_mb  int,
-	cpu_seconds  double precision,
+	cpu_avg      double precision,
 	error        text,
+	failure_reason failure_reason,
 	created_at   timestamptz  NOT NULL DEFAULT now(),
 	assigned_at  timestamptz,
 	started_at   timestamptz,
 	finished_at  timestamptz,
 	CHECK (status IN ('ready','cancelled')
-		OR (machine_id IS NOT NULL AND assigned_at IS NOT NULL))
+		OR (machine_id IS NOT NULL AND assigned_at IS NOT NULL
+			AND limit_s IS NOT NULL AND limit_mem_mb IS NOT NULL AND limit_cpu IS NOT NULL))
 );
 
 CREATE TABLE resources (
@@ -110,7 +124,7 @@ SELECT m.*,
 	COALESCE(m.memory_capacity_mb, 0) - COALESCE(r.mem, 0)     AS free_memory_mb,
 	COALESCE(m.cpu_capacity, 0)       - COALESCE(r.cpu, 0)     AS free_cpu
 FROM machines m
-LEFT JOIN (SELECT machine_id, SUM(mem_mb) AS mem, SUM(cpu) AS cpu
+LEFT JOIN (SELECT machine_id, SUM(limit_mem_mb) AS mem, SUM(limit_cpu) AS cpu
 		FROM job_attempts
 		WHERE status IN ('assigned','running')
 		GROUP BY machine_id) r ON r.machine_id = m.id;
