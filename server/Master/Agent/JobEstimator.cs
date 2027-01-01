@@ -117,9 +117,8 @@ public static class JobEstimator
         if (dimensions is null)
             return null;
 
-        int? limit = dimensions == 0 ? null : K;
-        var sameMachine = await NearestAsync(connection, transaction, attemptId, limit, machineId);
-        var allMachines = await NearestAsync(connection, transaction, attemptId, limit, null);
+        var sameMachine = await NearestAsync(connection, transaction, attemptId, machineId);
+        var allMachines = await NearestAsync(connection, transaction, attemptId, null);
 
         if (allMachines.Count < K || allMachines.MaxPeakMemMb is null)
             return null;
@@ -170,7 +169,7 @@ public static class JobEstimator
     }
 
     private static Task<(int Count, double? MaxSeconds, int? MaxPeakMemMb, double? AvgCpuCores)> NearestAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, int? limit, Guid? machineId) =>
+        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, Guid? machineId) =>
         connection.QuerySingleAsync<(int Count, double? MaxSeconds, int? MaxPeakMemMb, double? AvgCpuCores)>(
             """
             SELECT count(*)::int, max(seconds), max(peak_mem_mb), avg(cpu_avg)
@@ -185,8 +184,8 @@ public static class JobEstimator
                   AND (@machineId::uuid IS NULL OR a.machine_id = @machineId)
                   AND (cardinality(mj.features) = 0 OR (mj.normalized_features IS NOT NULL AND j.normalized_features IS NOT NULL))
                 ORDER BY j.normalized_features <-> mj.normalized_features
-                LIMIT @limit
+                FETCH FIRST @K ROWS WITH TIES
             ) nearest
             """,
-            new { attemptId, limit, machineId }, transaction);
+            new { attemptId, K, machineId }, transaction);
 }
