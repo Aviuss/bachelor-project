@@ -39,8 +39,8 @@ public abstract class AbstractRunner : IDisposable
         AttemptId = assignment.AttemptId;
         JobTypeId = assignment.JobTypeId;
         ParamsJson = assignment.ParamsJson;
-        MemMb = assignment.MemMb;
-        Timeout = TimeSpan.FromSeconds(assignment.TimeoutS);
+        MemMb = assignment.LimitMemMb;
+        Timeout = TimeSpan.FromSeconds(assignment.LimitS);
 
         var byDir = assignment.Resources.ToLookup(r => r.Direction);
         InputResources = byDir[ResourceDirection.Input].ToList();
