@@ -73,7 +73,8 @@ public enum FailureReason
     Timeout,
     Oom,
     Error,
-    Shutdown
+    Shutdown,
+    Crash
 }
 
 public record Assignment(int JobId, int AttemptId, int JobTypeId, string ParamsJson, int LimitS, int LimitMemMb, decimal LimitCpu, IReadOnlyCollection<Resource> Resources);

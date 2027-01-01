@@ -8,6 +8,8 @@ namespace Agent.Runner.Docker;
 
 public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsResponse>
 {
+    private const int KilledExitCode = 137;
+
     private ulong _peakMemoryBytes;
     private ulong _cpuNanoseconds;
     private DateTime _lastSampleAt;
@@ -116,6 +118,8 @@ public abstract class DockerRunner : AbstractRunner, IProgress<ContainerStatsRes
             {
                 if (state.OOMKilled)
                     Reason = FailureReason.Oom;
+                else if (waitResponse.StatusCode != KilledExitCode)
+                    Reason = FailureReason.Crash;
 
                 throw new InvalidOperationException($"Container exited with code {waitResponse.StatusCode}.");
             }

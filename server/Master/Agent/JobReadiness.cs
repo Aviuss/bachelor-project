@@ -18,7 +18,7 @@ public static class JobReadiness
                 SELECT job.id, 'ready'::attempt_status
                 FROM jobs AS job
                 WHERE job.id = @jobId
-                  AND job.id NOT IN (SELECT job_id FROM job_attempts WHERE status <> 'failed')
+                  AND job.id NOT IN (SELECT job_id FROM job_attempts WHERE status <> 'failed' OR failure_reason = 'crash')
                   AND (SELECT COUNT(*) FROM job_attempts WHERE job_id = job.id AND status = 'failed' AND failure_reason IS DISTINCT FROM 'shutdown') < @MaxAttempts
                   AND 'available' = ALL (
                       SELECT resource.status
