@@ -13,13 +13,13 @@ class HeartbeatClient : IDisposable
     private static readonly TimeSpan FinalHeartbeatTimeout = TimeSpan.FromSeconds(10);
 
     private readonly HttpClient _client;
-    private readonly RunnerFactory _runners;
+    private readonly JobManager _jobManager;
 
-    public HeartbeatClient(string masterUrl, string token, RunnerFactory runners)
+    public HeartbeatClient(string masterUrl, string token, JobManager jobManager)
     {
         _client = new HttpClient { BaseAddress = new Uri(masterUrl), Timeout = RequestTimeout };
         _client.DefaultRequestHeaders.Authorization = new AuthenticationHeaderValue("Bearer", token);
-        _runners = runners;
+        _jobManager = jobManager;
     }
 
     public async Task RunAsync(CancellationToken cancellationToken)
@@ -41,7 +41,7 @@ class HeartbeatClient : IDisposable
 
     public async Task SendFinalAsync()
     {
-        var reports = _runners.GetReports();
+        var reports = _jobManager.GetReports();
         if (reports.Count == 0)
             return;
 
@@ -62,12 +62,12 @@ class HeartbeatClient : IDisposable
     private async Task<TimeSpan> SendHeartbeatAsync(CancellationToken cancellationToken)
     {
         HeartbeatResponse heartbeat;
-        var runsChanged = _runners.ChangeToken;
+        var runsChanged = _jobManager.ChangeToken;
         using var requestToken = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, runsChanged);
         try
         {
-            var request = new HeartbeatRequest(_runners.GetReports(), _runners.JobTypeIds,
-                MaxMemoryMegaBytes: _runners.MaxMemoryMegaBytes, MaxCpuCores: Environment.ProcessorCount);
+            var request = new HeartbeatRequest(_jobManager.GetReports(), _jobManager.JobTypeIds,
+                MaxMemoryMegaBytes: _jobManager.MaxMemoryMegaBytes, MaxCpuCores: Environment.ProcessorCount);
             using var response = await _client.PostAsJsonAsync("/agent/v1/heartbeat", request, requestToken.Token);
             response.EnsureSuccessStatusCode();
 
@@ -86,11 +86,11 @@ class HeartbeatClient : IDisposable
 
         foreach (var closed in heartbeat.Closed)
         {
-            _ = _runners.CloseAsync((closed.JobId, closed.AttemptId)); 
+            _ = _jobManager.CloseAsync((closed.JobId, closed.AttemptId)); 
             Console.WriteLine($"[Heartbeat] Attempt {closed.AttemptId} of job {closed.JobId} closed.");
         }
 
-        _runners.Receive(heartbeat.Assignments);
+        _jobManager.Receive(heartbeat.Assignments);
 
         return TimeSpan.Zero;
     }

@@ -27,11 +27,11 @@ public class Program
 
         long maxMemoryMegaBytes = long.Parse(Required("AGENT_MAX_MEMORY_MB"));
 
-        var runners = new Runner.RunnerFactory(CreateS3Manager(), Required("AGENT_WORK_DIR"), jobTypeIds, maxMemoryMegaBytes, stopping.Token);
-        using var heartbeat = new HeartbeatClient(Required("MASTER_AGENT_URL"), Required("AGENT_TOKEN"), runners);
+        var jobManager = new Runner.JobManager(CreateS3Manager(), Required("AGENT_WORK_DIR"), jobTypeIds, maxMemoryMegaBytes, stopping.Token);
+        using var heartbeat = new HeartbeatClient(Required("MASTER_AGENT_URL"), Required("AGENT_TOKEN"), jobManager);
         await heartbeat.RunAsync(stopping.Token);
 
-        await runners.StopAsync();
+        await jobManager.StopAsync();
         await heartbeat.SendFinalAsync();
     }
 

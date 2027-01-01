@@ -7,7 +7,7 @@ using Shared.Contracts;
 
 namespace Agent.Runner;
 
-public class RunnerFactory
+public class JobManager
 {
     private static readonly Dictionary<int, Func<Assignment, AbstractRunner>> RunnerDefinitions = new()
     { // JobTypeId : creates AbstractRunner
@@ -35,7 +35,7 @@ public class RunnerFactory
 
     public CancellationToken ChangeToken => Volatile.Read(ref _changed).Token;
 
-    public RunnerFactory(S3manager s3, string workDir, IReadOnlyList<int> jobTypeIds, long maxMemoryMegaBytes, CancellationToken stopping)
+    public JobManager(S3manager s3, string workDir, IReadOnlyList<int> jobTypeIds, long maxMemoryMegaBytes, CancellationToken stopping)
     {
         var missing = JobTypes.All.Where(type => !RunnerDefinitions.ContainsKey(type.TypeId)).Select(type => type.TypeName).ToList();
         if (missing.Count > 0)
