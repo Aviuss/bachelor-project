@@ -6,12 +6,16 @@ public class AppendText() : Job(311, "append-text")
 {
     public S3Input Text { get; } = new("text.txt");
     public S3Output Result { get; } = new("text.txt");
+
+    public override JobEstimate DefaultEstimate(JsonElement parameters) => new(MemMb: 50, Cpu: 0.1m, TimeS: 30);
 }
 
 public class PrependText() : Job(411, "prepend-text")
 {
     public S3Input Text { get; } = new("text.txt");
     public S3Output Result { get; } = new("text.txt");
+
+    public override JobEstimate DefaultEstimate(JsonElement parameters) => new(MemMb: 50, Cpu: 0.1m, TimeS: 30);
 }
 
 public class DnaAeonEncode() : Job(1, "dna-aeon-encode")

@@ -55,6 +55,8 @@ public abstract class Job(int typeId, string typeName)
         .Where(property => property.PropertyType.IsAssignableTo(typeof(Port)))
         .Select(property => (Port)property.GetValue(this)!);
 
+    public virtual JobEstimate? DefaultEstimate(JsonElement parameters) => null;
+
     public virtual double[] Features(JsonElement parameters, IReadOnlyDictionary<string, long> inputSizes) => [];
 
     public virtual string Group(JsonElement parameters) => "";

@@ -6,7 +6,7 @@ namespace Master.Agent;
 public static class JobTimeout
 {
     private const string Expired =
-        "(status = 'running' AND started_at + make_interval(secs => timeout_s) + interval '60 seconds' < now())";
+        "(status = 'running' AND started_at + make_interval(secs => limit_s) + interval '60 seconds' < now())";
 
     private const string AgentSilent =
         "(status = 'assigned' AND machine_id IN (SELECT id FROM machines WHERE last_seen_at < now() - interval '2 minutes'))";
@@ -23,7 +23,7 @@ public static class JobTimeout
             $"""
             UPDATE job_attempts
             SET status = 'failed',
-                error = CASE WHEN status = 'running' THEN 'timed out after ' || timeout_s || 's'
+                error = CASE WHEN status = 'running' THEN 'timed out after ' || limit_s || 's'
                              ELSE 'agent stopped responding before the job started' END,
                 failure_reason = CASE WHEN status = 'assigned' THEN 'shutdown'::failure_reason END,
                 finished_at = now()

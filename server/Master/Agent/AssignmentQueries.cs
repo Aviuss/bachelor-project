@@ -64,8 +64,8 @@ public static class AssignmentQueries
                    a.job_id        AS JobId,
                    j.job_type_id   AS JobTypeId,
                    j.params::text  AS ParamsJson,
-                   a.timeout_s     AS TimeoutS,
-                   a.mem_mb        AS MemMb
+                   a.limit_s       AS TimeoutS,
+                   a.limit_mem_mb  AS MemMb
             FROM job_attempts a
             JOIN jobs j ON j.id = a.job_id
             WHERE a.id = @attemptId

@@ -69,9 +69,12 @@ CREATE TABLE job_attempts (
 	id           int          GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
 	job_id       int          NOT NULL REFERENCES jobs(id),
 	status       attempt_status NOT NULL DEFAULT 'ready',
-	mem_mb       int          CHECK (mem_mb > 0),
-	cpu          numeric(5,2) CHECK (cpu > 0),
-	timeout_s    int          CHECK (timeout_s > 0),
+	expected_s      int,
+	expected_mem_mb int,
+	expected_cpu    numeric(5,2),
+	limit_s         int          CHECK (limit_s > 0),
+	limit_mem_mb    int          CHECK (limit_mem_mb > 0),
+	limit_cpu       numeric(5,2) CHECK (limit_cpu > 0),
 	machine_id   uuid         REFERENCES machines(id),
 	progress     smallint     CHECK (progress BETWEEN 0 AND 100),
 	peak_mem_mb  int,
@@ -84,7 +87,7 @@ CREATE TABLE job_attempts (
 	finished_at  timestamptz,
 	CHECK (status IN ('ready','cancelled')
 		OR (machine_id IS NOT NULL AND assigned_at IS NOT NULL
-			AND mem_mb IS NOT NULL AND cpu IS NOT NULL AND timeout_s IS NOT NULL))
+			AND limit_s IS NOT NULL AND limit_mem_mb IS NOT NULL AND limit_cpu IS NOT NULL))
 );
 
 CREATE TABLE resources (
@@ -121,7 +124,7 @@ SELECT m.*,
 	COALESCE(m.memory_capacity_mb, 0) - COALESCE(r.mem, 0)     AS free_memory_mb,
 	COALESCE(m.cpu_capacity, 0)       - COALESCE(r.cpu, 0)     AS free_cpu
 FROM machines m
-LEFT JOIN (SELECT machine_id, SUM(mem_mb) AS mem, SUM(cpu) AS cpu
+LEFT JOIN (SELECT machine_id, SUM(limit_mem_mb) AS mem, SUM(limit_cpu) AS cpu
 		FROM job_attempts
 		WHERE status IN ('assigned','running')
 		GROUP BY machine_id) r ON r.machine_id = m.id;

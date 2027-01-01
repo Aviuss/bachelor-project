@@ -11,9 +11,9 @@ public static class JobEstimator
     private const int TimeoutFactor = 2;
     private const double MemoryFactor = 1.5;
     private const int DefaultTimeS = 300;
-    private const int MinTimeoutS = 30;
-    private const int MinMemMb = 50;
-    private const double MinCpu = 0.1;
+    private const int MinLimitS = 30;
+    private const int MinLimitMemMb = 50;
+    private const decimal MinLimitCpu = 0.1m;
 
     private const double StatsGrowth = 4 / 3d;
 
@@ -55,12 +55,12 @@ public static class JobEstimator
             new { jobId, Features = type.Features(json, inputSizes), Group = type.Group(json) }, transaction);
     }
 
-    private static async Task<(JobEstimate Expected, JobEstimate Limits)> RaiseLimitsAfterFailureAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, JobEstimate expected, JobEstimate limits)
+    private static async Task<JobEstimate> RaiseLimitsAfterFailureAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, JobEstimate limits)
     {
         var failedAttempts = await connection.QueryAsync<(int TimeoutS, int MemMb, string? FailureReason)>(
             """
-            SELECT timeout_s, mem_mb, failure_reason::text
+            SELECT limit_s, limit_mem_mb, failure_reason::text
             FROM job_attempts
             WHERE status = 'failed' AND job_id = (SELECT job_id FROM job_attempts WHERE id = @attemptId)
             """,
@@ -69,61 +69,63 @@ public static class JobEstimator
         foreach (var attempt in failedAttempts)
         {
             if (attempt.FailureReason == "timeout")
-            {
-                expected = expected with { TimeS = Math.Max(expected.TimeS, attempt.TimeoutS) };
                 limits = limits with { TimeS = Math.Max(limits.TimeS, attempt.TimeoutS * 2) };
-            }
 
             if (attempt.FailureReason == "oom")
-            {
-                expected = expected with { MemMb = Math.Max(expected.MemMb, attempt.MemMb) };
                 limits = limits with { MemMb = Math.Max(limits.MemMb, attempt.MemMb * 2) };
-            }
         }
 
-        return (expected, limits);
+        return limits;
     }
 
-    public static async Task<(JobEstimate Expected, JobEstimate Limits)> EstimateForMachineAsync(
+    public static async Task<(JobEstimate? Expected, JobEstimate Limits)> EstimateForMachineAsync(
         NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, Guid machineId, int maxMachineMemMb, decimal maxMachineCpu)
     {
-        var expected = await EstimateFromHistoryAsync(connection, transaction, attemptId, machineId, maxMachineMemMb, maxMachineCpu);
+        var expected = await EstimateFromHistoryAsync(connection, transaction, attemptId, machineId);
+        var estimate = expected
+            ?? await EstimateFromJobTypeAsync(connection, transaction, attemptId)
+            ?? new JobEstimate(maxMachineMemMb, maxMachineCpu, DefaultTimeS);
 
-        int memLimitMb = Math.Max(MinMemMb, (int)Math.Ceiling(expected.MemMb * MemoryFactor));
-        int timeoutS = Math.Max(MinTimeoutS, expected.TimeS * TimeoutFactor);
-        var limits = new JobEstimate(Math.Min(memLimitMb, maxMachineMemMb), expected.Cpu, timeoutS);
+        int memLimitMb = Math.Max(MinLimitMemMb, (int)Math.Ceiling(estimate.MemMb * MemoryFactor));
+        decimal cpuLimit = Math.Max(MinLimitCpu, estimate.Cpu);
+        int timeoutS = Math.Max(MinLimitS, estimate.TimeS * TimeoutFactor);
+        var limits = new JobEstimate(Math.Min(memLimitMb, maxMachineMemMb), cpuLimit, timeoutS);
 
-        return await RaiseLimitsAfterFailureAsync(connection, transaction, attemptId, expected, limits);
+        return (expected, await RaiseLimitsAfterFailureAsync(connection, transaction, attemptId, limits));
     }
 
-    private static async Task<JobEstimate> EstimateFromHistoryAsync(
-        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, Guid machineId, int maxMachineMemMb, decimal maxMachineCpu)
+    private static async Task<JobEstimate?> EstimateFromJobTypeAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId)
+    {
+        var (jobTypeId, parameters) = await connection.QuerySingleAsync<(int, string)>(
+            "SELECT j.job_type_id, j.params::text FROM job_attempts a JOIN jobs j ON j.id = a.job_id WHERE a.id = @attemptId",
+            new { attemptId }, transaction);
+
+        return JobTypes.ById[jobTypeId].DefaultEstimate(JsonElement.Parse(parameters));
+    }
+
+    private static async Task<JobEstimate?> EstimateFromHistoryAsync(
+        NpgsqlConnection connection, NpgsqlTransaction transaction, int attemptId, Guid machineId)
     {
         int? dimensions = await connection.QuerySingleAsync<int?>(
             "SELECT cardinality(j.features) FROM job_attempts a JOIN jobs j ON j.id = a.job_id WHERE a.id = @attemptId",
             new { attemptId }, transaction);
 
         if (dimensions is null)
-            return new JobEstimate(maxMachineMemMb, maxMachineCpu, DefaultTimeS);
+            return null;
 
         int? limit = dimensions == 0 ? null : K;
         var sameMachine = await NearestAsync(connection, transaction, attemptId, limit, machineId);
         var allMachines = await NearestAsync(connection, transaction, attemptId, limit, null);
         var timeAndCpu = sameMachine.Count >= K ? sameMachine : allMachines;
 
-        int timeS = timeAndCpu.Count >= K
-            ? (int)Math.Ceiling(timeAndCpu.MaxSeconds!.Value)
-            : DefaultTimeS;
+        if (allMachines.Count < K || allMachines.MaxPeakMemMb is null || timeAndCpu.AvgCpuCores is null)
+            return null;
 
-        decimal cpu = timeAndCpu.Count >= K && timeAndCpu.AvgCpuCores is not null
-            ? (decimal)Math.Max(MinCpu, timeAndCpu.AvgCpuCores.Value)
-            : maxMachineCpu;
+        int timeS = (int)Math.Ceiling(timeAndCpu.MaxSeconds!.Value);
+        decimal cpu = (decimal)timeAndCpu.AvgCpuCores.Value;
 
-        int memMb = allMachines.Count >= K && allMachines.MaxPeakMemMb is not null
-            ? allMachines.MaxPeakMemMb.Value
-            : maxMachineMemMb;
-
-        return new JobEstimate(memMb, cpu, timeS);
+        return new JobEstimate(allMachines.MaxPeakMemMb.Value, cpu, timeS);
     }
 
     public static async Task RecomputeStatsAsync(NpgsqlConnection connection, NpgsqlTransaction transaction)
