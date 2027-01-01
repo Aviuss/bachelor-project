@@ -5,59 +5,127 @@ using Shared.Contracts;
 
 namespace Master.Agent;
 
-internal record ActiveAttemptRow(int AttemptId, string Status);
+internal record ActiveAttemptRow(double TimeLeftS, int MemMb, decimal Cpu);
 
-internal record AttemptRow(int AttemptId, int JobId, int JobTypeId, string ParamsJson, int TimeoutS, int MemMb);
+internal record AttemptRow(int AttemptId, int JobId, int JobTypeId, string ParamsJson, int TimeoutS, int MemMb, decimal LimitCpu);
 
 internal record ResourceRow(
     Guid ResourceId, string Direction, string Name, bool IsList, string Location, int? ProducedBy, string? Value);
 
 public static class AssignmentQueries
 {
-    public static async Task<IReadOnlyList<Assignment>> FindAsync(NpgsqlDataSource db, Guid machineId, IReadOnlyList<int> jobTypeIds)
+    private const int QueueTargetS = 180;
+    private const int RefillBelowS = 120;
+
+    public static async Task<int> FillQueueAsync(NpgsqlDataSource db, Guid machineId, IReadOnlyList<int> jobTypeIds)
     {
         await using var connection = await db.OpenConnectionAsync();
         await using var transaction = await connection.BeginTransactionAsync();
 
-        await connection.ExecuteAsync(
-            "SELECT 1 FROM machines WHERE id = @machineId FOR UPDATE",
-            new { machineId }, transaction);
-
-        var active = await connection.QueryFirstOrDefaultAsync<ActiveAttemptRow>(
+        var (machineMemMb, machineCpu, biggestMachineMemMb) = await connection.QuerySingleAsync<(int, decimal, int)>(
             """
-            SELECT id AS AttemptId, status::text AS Status
-            FROM job_attempts
-            WHERE machine_id = @machineId AND status IN ('assigned', 'running')
-            ORDER BY id
-            LIMIT 1
+            SELECT memory_capacity_mb, cpu_capacity, (SELECT max(memory_capacity_mb) FROM machines_status WHERE alive)
+            FROM machines
+            WHERE id = @machineId
+            FOR UPDATE
             """,
             new { machineId }, transaction);
 
-        if (active?.Status == "running")
-            return [];
+        bool isBiggestMachine = machineMemMb >= biggestMachineMemMb;
 
-        int? attemptId = active?.AttemptId ?? await connection.QuerySingleOrDefaultAsync<int?>(
+        var active = await connection.QueryAsync<ActiveAttemptRow>(
             """
-            WITH picked AS (
+            SELECT coalesce(expected_s, limit_s) - coalesce(extract(epoch FROM now() - started_at), 0)::float8 AS TimeLeftS,
+                   limit_mem_mb AS MemMb,
+                   limit_cpu    AS Cpu
+            FROM job_attempts
+            WHERE machine_id = @machineId AND status IN ('assigned', 'running')
+            """,
+            new { machineId }, transaction);
+
+        double Work(double timeS, int memMb, decimal cpu) =>
+            Math.Clamp(timeS, 0, QueueTargetS) * Math.Max((double)memMb / machineMemMb, (double)(cpu / machineCpu));
+
+        double work = 0;
+        foreach (var attempt in active)
+            work += Work(attempt.TimeLeftS, attempt.MemMb, attempt.Cpu);
+
+        if (work >= RefillBelowS)
+            return 0;
+
+        int added = 0;
+        int lastId = 0;
+        while (work < QueueTargetS)
+        {
+            int? attemptId = await connection.QuerySingleOrDefaultAsync<int?>(
+                """
                 SELECT a.id FROM job_attempts a
                 JOIN jobs j ON j.id = a.job_id
-                WHERE a.status = 'ready' AND j.job_type_id = ANY(@jobTypeIds)
+                WHERE a.status = 'ready' AND j.job_type_id = ANY(@jobTypeIds) AND a.id > @lastId
                 ORDER BY a.id
                 LIMIT 1
                 FOR UPDATE OF a SKIP LOCKED
-            )
-            UPDATE job_attempts a
-            SET status = 'assigned', machine_id = @machineId, assigned_at = now()
-            FROM picked WHERE a.id = picked.id
-            RETURNING a.id
-            """,
-            new { machineId, jobTypeIds = jobTypeIds.ToArray() }, transaction);
+                """,
+                new { lastId, jobTypeIds = jobTypeIds.ToArray() }, transaction);
 
-        if (attemptId is null)
-            return [];
+            if (attemptId is null)
+                break;
 
-        await JobEstimator.EstimateForMachineAsync(connection, transaction, attemptId.Value, machineId);
+            lastId = attemptId.Value;
+            var (expected, limits) = await JobEstimator.EstimateForMachineAsync(
+                connection, transaction, lastId, machineId, machineMemMb, machineCpu);
 
+            bool tooBig = limits.MemMb > machineMemMb;
+            if (tooBig && !isBiggestMachine)
+                continue;
+
+            if (tooBig)
+                limits = limits with { MemMb = machineMemMb };
+
+            await connection.ExecuteAsync(
+                """
+                UPDATE job_attempts
+                SET status = 'assigned', machine_id = @machineId, assigned_at = now(),
+                    expected_s = @ExpectedS, expected_mem_mb = @ExpectedMemMb, expected_cpu = @ExpectedCpu,
+                    limit_s = @LimitS, limit_mem_mb = @LimitMemMb, limit_cpu = @LimitCpu
+                WHERE id = @attemptId
+                """,
+                new
+                {
+                    attemptId, machineId,
+                    ExpectedS = expected?.TimeS,
+                    ExpectedMemMb = expected?.MemMb,
+                    ExpectedCpu = expected?.Cpu,
+                    LimitS = limits.TimeS,
+                    LimitMemMb = limits.MemMb,
+                    LimitCpu = limits.Cpu,
+                }, transaction);
+
+            work += Work(expected?.TimeS ?? limits.TimeS, limits.MemMb, limits.Cpu!.Value);
+            added++;
+        }
+
+        await transaction.CommitAsync();
+        return added;
+    }
+
+    public static async Task<IReadOnlyList<Assignment>> GetAssignedAsync(NpgsqlDataSource db, Guid machineId)
+    {
+        await using var connection = await db.OpenConnectionAsync();
+
+        var attemptIds = await connection.QueryAsync<int>(
+            "SELECT id FROM job_attempts WHERE machine_id = @machineId AND status = 'assigned' ORDER BY id",
+            new { machineId });
+
+        var assignments = new List<Assignment>();
+        foreach (int attemptId in attemptIds)
+            assignments.Add(await GetAssignmentAsync(connection, attemptId));
+
+        return assignments;
+    }
+
+    private static async Task<Assignment> GetAssignmentAsync(NpgsqlConnection connection, int attemptId)
+    {
         var attempt = await connection.QuerySingleAsync<AttemptRow>(
             """
             SELECT a.id            AS AttemptId,
@@ -65,12 +133,13 @@ public static class AssignmentQueries
                    j.job_type_id   AS JobTypeId,
                    j.params::text  AS ParamsJson,
                    a.limit_s       AS TimeoutS,
-                   a.limit_mem_mb  AS MemMb
+                   a.limit_mem_mb  AS MemMb,
+                   a.limit_cpu     AS LimitCpu
             FROM job_attempts a
             JOIN jobs j ON j.id = a.job_id
             WHERE a.id = @attemptId
             """,
-            new { attemptId }, transaction);
+            new { attemptId });
 
         var resources = await connection.QueryAsync<ResourceRow>(
             """
@@ -94,12 +163,10 @@ public static class AssignmentQueries
             JOIN job_type_io io ON io.id = r.producer_io_id
             WHERE r.producer_job_id = @JobId AND io.direction = 'out'
             """,
-            new { attempt.JobId }, transaction);
+            new { attempt.JobId });
 
-        await transaction.CommitAsync();
-
-        return [new Assignment(attempt.JobId, attempt.AttemptId, attempt.JobTypeId, attempt.ParamsJson, attempt.TimeoutS, attempt.MemMb,
-            resources.Select(ToResource).ToList())];
+        return new Assignment(attempt.JobId, attempt.AttemptId, attempt.JobTypeId, attempt.ParamsJson, attempt.TimeoutS, attempt.MemMb, attempt.LimitCpu,
+            resources.Select(ToResource).ToList());
     }
 
     private static Resource ToResource(ResourceRow row)
