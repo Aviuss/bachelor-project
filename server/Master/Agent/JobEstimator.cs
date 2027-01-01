@@ -87,9 +87,12 @@ public static class JobEstimator
             ?? new JobEstimate(maxMachineMemMb, maxMachineCpu, DefaultTimeS);
 
         int memLimitMb = Math.Max(MinLimitMemMb, (int)Math.Ceiling(estimate.MemMb * MemoryFactor));
+        if (estimate.MemMb <= maxMachineMemMb)
+            memLimitMb = Math.Min(memLimitMb, maxMachineMemMb);
+
         decimal cpuLimit = Math.Max(MinLimitCpu, estimate.Cpu);
         int timeoutS = Math.Max(MinLimitS, estimate.TimeS * TimeoutFactor);
-        var limits = new JobEstimate(Math.Min(memLimitMb, maxMachineMemMb), cpuLimit, timeoutS);
+        var limits = new JobEstimate(memLimitMb, cpuLimit, timeoutS);
 
         return (expected, await RaiseLimitsAfterFailureAsync(connection, transaction, attemptId, limits));
     }
