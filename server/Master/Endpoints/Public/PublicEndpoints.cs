@@ -11,6 +11,7 @@ public static class PublicEndpoints
         api.MapGet("/ping", () => Results.Ok(new { api = "public" }));
 
         api.MapPost("/requests", RequestService.CreateAsync);
+        api.MapGet("/requests/{requestId:guid}", RequestStatusService.GetAsync);
         api.MapPut("/requests/{requestId:guid}/uploads/{resourceId:guid}", RequestService.UploadAsync);
 
         return app;
