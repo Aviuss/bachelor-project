@@ -105,8 +105,15 @@ public static class AttemptReports
             case (RunStatus.Assigned, null, RunStatus.Assigned):
                 return (ProcessResponse.DO_NOTHING, s3Tasks);
 
-            // nothing new: already recorded
+            // still running: progress is estimated from the expected time
             case (RunStatus.Running, null, RunStatus.Running):
+                await connection.ExecuteAsync(
+                    """
+                    UPDATE job_attempts
+                    SET progress = greatest(0, least(99, 100 * extract(epoch FROM now() - started_at) / expected_s))
+                    WHERE id = @AttemptId AND expected_s > 0
+                    """,
+                    new { report.AttemptId }, transaction);
                 return (ProcessResponse.DO_NOTHING, s3Tasks);
 
             case (RunStatus.Assigned or RunStatus.Running, null, RunStatus.Succeeded):

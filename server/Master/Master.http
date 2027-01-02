@@ -485,6 +485,11 @@ Content-Type: application/json
 
 ###
 
+GET {{Public_HostAddress}}/api/requests/f56bed0c-ebb3-4fd5-81af-c563f4ccdf15
+Accept: application/json
+
+###
+
 PUT {{Public_HostAddress}}/api/requests/f56bed0c-ebb3-4fd5-81af-c563f4ccdf15/uploads/e49d9b97-f834-4931-8bcd-048acda47175?fileName=hello.txt
 Content-Type: text/plain
 

@@ -25,7 +25,8 @@ public static class JobTimeout
             SET status = 'failed',
                 error = CASE WHEN status = 'running' THEN 'timed out after ' || limit_s || 's'
                              ELSE 'agent stopped responding before the job started' END,
-                failure_reason = CASE WHEN status = 'assigned' THEN 'shutdown'::failure_reason END,
+                failure_reason = CASE WHEN status = 'running' THEN 'timeout'::failure_reason
+                                      ELSE 'shutdown'::failure_reason END,
                 finished_at = now()
             WHERE job_id = ANY(@expiredJobIds) AND ({Expired} OR {AgentSilent})
             RETURNING job_id;
